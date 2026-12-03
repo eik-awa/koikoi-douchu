@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#162521">
+<meta name="description" content="十二の季節をめぐる花札の旅。役とお守りを組み合わせ、こいこいで高得点を狙おう。">
+<title>こいこい道中</title>
+<link rel="preload" href="art/fonts/zen-old-mincho-months-700.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css?v=31">
+</head>
+<body>
+<div id="room" data-season="winter" aria-hidden="true"></div>
+<canvas id="bg" aria-hidden="true"></canvas>
+<div id="app">
+  <header class="top">
+    <div class="mon">
+      <span class="monthBadge"><b id="monNumber"></b><small>月</small></span>
+      <span class="monthCopy"><b id="monName"></b><small id="monSub"></small></span>
+    </div>
+    <div class="goal"><small>目標</small><b id="goal"></b></div>
+    <div class="res"><span id="lanterns"></span><span id="coins"></span></div>
+    <button class="rbtn" id="bHelp" aria-label="遊び方とお守り" title="遊び方とお守り">?</button>
+    <button class="rbtn" id="bSound" aria-label="音"></button>
+    <div id="seasonTrail" role="progressbar" aria-label="十二か月の旅" aria-valuemin="1" aria-valuemax="12" aria-valuenow="1"></div>
+  </header>
+  <section class="lord" id="lord" aria-label="主の札">
+    <canvas class="face" id="lordFace" width="92" height="92" aria-hidden="true"></canvas>
+    <div class="li"><div class="ln"><span id="lordName"></span><span class="want" id="lordWant"></span></div>
+    <div class="lh"><div id="lordHand" aria-label="主の手札"></div><div id="lordCaps" class="lcaps" aria-label="主の取り札"></div></div></div>
+  </section>
+  <main class="table" aria-label="花札の盤面">
+    <div class="fieldwrap"><div class="field" id="field" aria-label="場札"></div>
+      <div class="deck" aria-label="山札"><img class="uiInk" src="art/ui/cards.webp" width="22" height="22" alt="次の札"><div class="slot" id="deckTop"></div><div class="slot2" id="deckTop2" hidden></div><span id="deckN"></span></div>
+    </div>
+  </main>
+  <section class="me" aria-label="取り札と得点">
+    <div class="scoreBar"><div class="scoreRead"><strong id="scoreNow"></strong><span id="scoreFactor"></span></div><span class="scoreStatus"><span id="scoreLeft"></span><span id="moonWish" hidden></span></span></div>
+    <progress id="scoreMeter" value="0" max="2" aria-label="目標までの得点"></progress>
+    <div class="yk" id="yk"></div>
+    <div class="caps" id="caps" aria-label="取り札"></div>
+  </section>
+  <section class="player" id="player" aria-label="自分の手札">
+    <div class="playerHead"><span id="handCount"></span></div>
+    <div class="hand" id="handRow"></div>
+    <div id="playControls"><div class="pv" id="pv" aria-live="polite"></div><button class="btn2 playSeal" id="bPlayCard" type="button" hidden>場に置く</button></div>
+  </section>
+  <div id="say" role="status"></div>
+  <div id="banner" role="status"></div>
+  <canvas id="hand" width="92" height="92" aria-hidden="true"></canvas>
+  <div id="cutin" role="dialog" aria-modal="true" aria-label="役の演出"></div>
+  <div id="ov"><div class="box" id="ovc" role="dialog" aria-modal="true" aria-label="こいこい道中"></div></div>
+</div>
+<div id="flyer" aria-hidden="true"></div>
+<canvas id="fx" aria-hidden="true"></canvas>
+<script src="game.js?v=12"></script>
+<script src="card-art.js?v=7"></script>
+<script src="app.js?v=33"></script>
+</body>
+</html>
