@@ -1139,3 +1139,28 @@ canvas, svg { display: block; }
 .rarBadge, .rarBadge.r1, .rarBadge.r2, .rarBadge.r3, .rarBadge.r4 { background: none; border-color: transparent; padding: 0 2px 0 0; }
 .teaTile > .rarBadge { padding: 2px 4px; border-radius: 8px; background: #2a1a17d9; border: 1px solid #c9a06a88; }
 .rarStars img { width: 16px; height: 16px; }
+
+/* ×ボタンは丸だけ(ほかのボタンの四角い内枠を付けない)。画面に固定し、ポップアップは画面の8割ほど(2026-12-06 その3) */
+.closeX::before, .teaClose::before { display: none; }
+.closeX, .teaClose { border-radius: 50%; }
+#ov:has(> #ovc > [data-dismiss]) { padding: 0; }
+#ov:has(> #ovc > [data-dismiss]) > #ovc { width: min(88vw, 470px); max-height: 80dvh; }
+#ov:has(> #ovc > [data-dismiss])::after { bottom: calc(5dvh - 6px); }
+/* 茶屋の詳しい画面と「?」: 枠は動かさず、中身だけを巻く。×は枠の右上に固定 */
+.teaDetail { width: min(88vw, 414px); max-height: 80dvh; overflow: hidden; }
+.teaDetail[open] { display: flex; flex-direction: column; }
+.teaDetail > .teaSheet { overflow: auto; overscroll-behavior: contain; min-height: 0; }
+.teaDetail > .teaClose { position: absolute; top: 8px; right: 8px; z-index: 5; }
+.teaHelp { max-height: 80dvh; }
+.teaHelp .teaSheet { padding-top: 14px; }
+
+/* 場札は fitField(app.js)が選んだ列の数と幅で並べる(2026-12-06) */
+#field[data-fit] {
+  display: grid; grid-template-columns: repeat(var(--fit-cols), var(--fit-w));
+  justify-content: center; align-content: center; gap: 6px; overflow: hidden;
+}
+#field[data-fit] .card { width: var(--fit-w); }
+#field[data-overlap] { row-gap: 0; }
+#field[data-overlap] .card { margin-bottom: calc(var(--fit-w) * 1.6 * var(--fit-ov) * -1); }
+/* どの札も下を重ねるので、最後の行が重ねた分だけ下に余白を取る */
+#field[data-overlap] { padding-bottom: calc(8px + var(--fit-w) * 1.6 * var(--fit-ov)); }

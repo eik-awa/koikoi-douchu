@@ -36,7 +36,7 @@ struct ContentView: View {
 
             // アプリスイッチャーのスクリーンショットにゲーム画面を映さない
             if scenePhase != .active {
-                SplashView().ignoresSafeArea()
+                SplashView(showsLoading: false).ignoresSafeArea()
             }
         }
         .animation(.easeOut(duration: 0.5), value: gameReady)
@@ -53,12 +53,40 @@ struct ContentView: View {
 
 /// 起動画面(Info.plist の UILaunchScreen)と同じ絵を同じ位置に出し、継ぎ目なくゲームへ切り替える。
 struct SplashView: View {
+    /// 月の下に「読み込み中」を出すか(アプリ切り替え時の目隠しでは出さない)
+    var showsLoading = true
+
     var body: some View {
         ZStack {
             Color.launchBackground.ignoresSafeArea()
             Image("LaunchArt")
                 .resizable()
                 .frame(width: 200, height: 200)
+                // 月の位置は起動画面と同じに保ち、文字は月の下に重ねる
+                .overlay(alignment: .bottom) {
+                    if showsLoading { LoadingLabel().offset(y: 40) }
+                }
+        }
+    }
+}
+
+/// 「読み込み中」のあとに点が1つずつ増えていく(0.45秒ごと)
+private struct LoadingLabel: View {
+    var body: some View {
+        TimelineView(.periodic(from: .now, by: 0.45)) { context in
+            let dots = Int(context.date.timeIntervalSinceReferenceDate / 0.45) % 4
+            // 点の分の幅を左右に取って、「読み込み中」が動かないようにする
+            HStack(spacing: 0) {
+                Color.clear.frame(width: 56, height: 1)
+                Text("読み込み中")
+                Text(String(repeating: "・", count: dots)).lineLimit(1).fixedSize().frame(width: 56, alignment: .leading)
+            }
+            .font(.system(size: 15, weight: .semibold, design: .serif))
+            .tracking(3)
+            .foregroundStyle(Color(red: 0.95, green: 0.86, blue: 0.66))
+            .fixedSize()
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("読み込み中")
         }
     }
 }

@@ -83,9 +83,9 @@ const trayImg = (r, rest = 'tray') => `<img class="legendTray" src="art/room/tea
 function charmLegendHtml() {
   return `<div class="charmLegend">
     <h3>珍しさ(星とお盆の色)</h3>
-    <p>星が多いお守りほど強く、茶屋に並びにくくなります。育てたときの伸びも大きくなります。</p>
+    <p>星が多いお守りほど強く、茶屋に並びにくくなります。</p>
     <ul class="legendRar">${[1, 2, 3, 4].map(r => `<li class="r${r}">${trayImg(r)}<div><b><i class="rarBadge r${r}">${rarStars(r)}</i>${HN.RARITY[r]}</b>
-      <span>${RAR_INFO[r].what}</span><small>${RAR_INFO[r].often} · 育てたときの伸び ×${HN.P.rarGrow[r]}</small></div></li>`).join('')}</ul>
+      <span>${RAR_INFO[r].what}</span><small>${RAR_INFO[r].often}</small></div></li>`).join('')}</ul>
     <h3>種類の印</h3>
     <ul class="legendKinds">${Object.keys(CHARM_KIND).map(k => `<li>${kindIcon(k)}<b>${CHARM_KIND[k]}</b><span>${KIND_INFO[k]}</span></li>`).join('')}</ul>
     <h3>系統の紋と育て方</h3>
@@ -461,6 +461,7 @@ function render(S = st, anim = false) {
   place(field, S.field);
   field.toggleAttribute('data-dense', dense);
   field.style.setProperty('--field-rows', Math.max(1, Math.ceil(S.field.length / (dense ? 5 : 4))));
+  fitField();
   const lordMonths = new Set(S.opp.map((id) => CARDS[id].m));
   for (const id of S.field) { const e = cardEl(id); e.style.setProperty('--tilt', ((id * 37) % 7 - 3) * 0.8 + 'deg'); e.classList.toggle('danger', lordMonths.has(CARDS[id].m)); e.classList.toggle('lwant', HN.lordWant(S, id) >= 7); e.classList.remove('pickable'); }
   const pk = HN.peek(S);
@@ -523,6 +524,33 @@ function render(S = st, anim = false) {
   if (first) animateFrom(first);
   renderPreview(S);
 }
+// 場札の大きさ: 場の広さと枚数から、札がいちばん大きく見える列の数を選ぶ(行が増えても縮みすぎず、はみ出さない)
+const FIELD_MAX = 84; // 【場札のいちばん大きい幅(px)】
+const FIELD_OVERLAP = .2; // 【場札が多いとき、上下の行を重ねる割合】
+function fitField() {
+  const field = $('field'), wrap = field.parentElement, n = field.children.length;
+  if (!n || !wrap.clientHeight) return;
+  field.removeAttribute('data-overlap'); // 重ねたときの下の余白を外してから測る
+  const cs = getComputedStyle(field), padX = parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight), padY = parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom);
+  const W = field.clientWidth - padX, H = wrap.clientHeight - padY;
+  const gx = 6, gy = 6, tilt = .94; // 札は少し傾けて置くので、そのぶん余白を見る
+  // 行を重ねる割合: 0(重ねない)か FIELD_OVERLAP。重ねると札の下端(花の名前)が隠れるが、月の数字と種類の印は見える
+  let best = { w: 0, c: n, ov: 0 };
+  for (const ov of [0, FIELD_OVERLAP]) for (let c = 1; c <= n; c++) {
+    const r = Math.ceil(n / c), rowH = w => w * 1.6 * (1 - ov);
+    // 高さ: (r-1) 行は重なった高さ、最後の行だけ札の高さそのまま
+    const byH = (H - (ov ? 0 : gy * (r - 1))) / ((r - 1) * 1.6 * (1 - ov) + 1.6);
+    const w = Math.min(FIELD_MAX, (W - gx * (c - 1)) / c * tilt, byH * tilt);
+    // 重ねるのは、重ねないときより1割以上大きくなるときだけ
+    if (w > (ov && !best.ov ? best.w * 1.1 : best.w + .5)) best = { w, c, ov };
+  }
+  field.dataset.fit = '';
+  field.toggleAttribute('data-overlap', best.ov > 0);
+  field.style.setProperty('--fit-cols', best.c);
+  field.style.setProperty('--fit-w', Math.floor(best.w) + 'px');
+  field.style.setProperty('--fit-ov', best.ov);
+}
+new ResizeObserver(() => fitField()).observe(document.querySelector('.fieldwrap'));
 function place(box, ids) {
   const want = ids.map((id) => cardEl(id));
   const held = box.id === 'handRow';
@@ -1401,7 +1429,7 @@ function showShop() {
     </div>
     <div class="shopFoot"><button class="teaJourney" id="bNext" type="button">旅を続ける <span>${LORDS[st.month].name}</span>${uiIcon('arrow')}</button></div>
     <dialog class="teaDetail" id="charmDetail" aria-labelledby="charmName"></dialog>
-    <dialog class="teaDetail teaHelp" id="teaHelp" aria-label="お守りの見かた"><article class="teaSheet"><button class="teaClose" type="button" aria-label="閉じる">×</button><h2>お守りの見かた</h2>${charmLegendHtml()}</article></dialog>`;
+    <dialog class="teaDetail teaHelp" id="teaHelp" aria-label="お守りの見かた"><button class="teaClose" type="button" aria-label="閉じる">×</button><article class="teaSheet"><h2>お守りの見かた</h2>${charmLegendHtml()}</article></dialog>`;
   const help = $('teaHelp');
   $('bTeaHelp').onclick = () => { SE.sel(); help.showModal(); };
   help.querySelector('.teaClose').onclick = () => help.close();
@@ -1472,8 +1500,7 @@ function showShop() {
     const charm = CHARMS[key], level = HN.lvOf(st, key), price = HN.priceOf(st, key);
     const affordable = price != null && st.coins >= price, grow = growState(key, level);
     const lvTag = grow === 'once' ? ' · <b class="growTag">育たない</b>' : grow === 'max' && level ? ` · Lv${level} <b class="growTag">最大</b>` : level ? ` · Lv${level}` : '';
-    detail.innerHTML = `<article class="teaSheet">
-      <button class="teaClose" type="button" aria-label="棚へ戻る" autofocus>×</button>
+    detail.innerHTML = `<button class="teaClose" type="button" aria-label="棚へ戻る" autofocus>×</button><article class="teaSheet">
       <div class="teaPortrait">${charmShowcase(key)}</div>
       <div class="teaSheetCopy">
         <span class="teaTileKind"><i class="rarBadge r${charm.rar || 1}">${rarName(key)}</i> ${HN.RARITY[rarOf(key)]} · ${kindIcon(charm.kind)}${CHARM_KIND[charm.kind]}${lvTag}</span>
@@ -1483,7 +1510,7 @@ function showShop() {
           <div><dt>${level > 1 ? 'Lv1の効き目' : '効き目'}</dt><dd>${charm.text}</dd></div>
           ${grow === 'once' ? '<div><dt>育てると</dt><dd>育たないお守り。1つで効き目がそろう</dd></div>'
             : grow === 'max' ? `<div><dt>育てると</dt><dd>Lv${level}で最大まで育った</dd></div>`
-            : charm.up ? `<div><dt>${level ? `Lv${level} → Lv${level + 1}` : '育てると'}</dt><dd>${charm.up}${HN.P.rarGrow[rarOf(key)] > 1 ? `<small class="growMul">${rarStars(rarOf(key))}なので、育てたときの伸びは ×${HN.P.rarGrow[rarOf(key)]}</small>` : ''}</dd></div>` : ''}
+            : charm.up ? `<div><dt>${level ? `Lv${level} → Lv${level + 1}` : '育てると'}</dt><dd>${charm.up}</dd></div>` : ''}
         </dl>
         <div class="teaCost"><span>${price == null ? (grow === 'once' ? '旅に迎え済み' : `Lv${level} 最大`) : `小判 <b>${fmt(price)}</b>`}</span><span>${price != null && !affordable ? `あと ${fmt(price - st.coins)}枚` : `手持ち ${fmt(st.coins)}枚`}</span></div>
         ${price == null ? '' : !level && st.charms.length >= HN.charmLimit(st) ? `<button class="teaConfirm" type="button" disabled>お守りは${HN.charmLimit(st)}つまで</button>`
@@ -1731,9 +1758,10 @@ function showGuide(back, tab = 'play', filter = 'all') {
 function showLicense() {
   const box = $('ovc');
   box.className = 'box';
-  box.innerHTML = `<h2>ライセンス</h2><p>Zen Old Mincho(SIL Open Font License 1.1)</p><pre class="licenseText">読み込み中…</pre><button class="btn2" id="bLicBack">もどる</button>`;
+  box.innerHTML = `<div class="guideHeading"><h2>ライセンス</h2><button class="closeX" id="bLicClose" aria-label="閉じる" title="閉じる">×</button></div><p>Zen Old Mincho(SIL Open Font License 1.1)</p><pre class="licenseText">読み込み中…</pre><button class="btn2" id="bLicBack">もどる</button>`;
   dismissible(showHome);
   $('bLicBack').onclick = showHome;
+  $('bLicClose').onclick = showHome;
   fetch('art/fonts/OFL-ZenOldMincho.txt').then(r => r.text()).then(t => { const el = box.querySelector('.licenseText'); if (el) el.textContent = t; })
     .catch(() => { const el = box.querySelector('.licenseText'); if (el) el.textContent = '読み込めませんでした'; });
 }
