@@ -1057,3 +1057,55 @@ canvas, svg { display: block; }
 .lordIntro .introRule .introWants { margin: 0; justify-content: center; }
 .lordIntro .introRule .introAll { margin: 0; }
 .lordIntro .introQuirk { display: block; margin: -4px auto 12px; justify-self: center; align-self: center; text-align: center; }
+
+/* 珍しさ★1〜★4(星の数とお盆の色)と、お守りの見かた(2026-12-06) */
+.rarBadge { letter-spacing: -.5px; }
+.rarBadge.r1 { background: #f6ead0; color: #6a4a26; border-color: #c49a5e; }
+.rarBadge.r2 { background: linear-gradient(#ffd9c9, #f08a6a); color: #6a1508; border-color: #b8432a; box-shadow: none; }
+.rarBadge.r3 { background: linear-gradient(#efe0ff, #b48ae0); color: #34114f; border-color: #7a46b0; box-shadow: 0 0 5px #b98ae0aa; }
+.rarBadge.r4 { background: linear-gradient(#fff3b0, #e8b440); color: #5a2a00; border-color: #a8761a; box-shadow: 0 0 7px #ffd35a; }
+.growMul { display: block; margin-top: 2px; color: #8a4a1a; font-size: 11px; font-weight: 750; }
+.teaWelcome { position: relative; }
+.teaHelpBtn {
+  position: absolute; top: 50%; right: 10px; transform: translateY(-50%);
+  width: 34px; height: 34px; border-radius: 50%; border: 1px solid #e5bb8a; background: #3a2520; color: #ffe7b0;
+  font: 800 18px/1 var(--serif); box-shadow: 0 0 0 2px #f5c75a55, 0 0 10px #f5c75a66; cursor: pointer;
+}
+.teaHelp .teaSheet { padding: 14px 13px 13px; }
+.teaHelp h2 { margin: 0 44px 6px 0; font: 800 22px/1.2 var(--serif); }
+.charmLegend h3 { margin: 10px 0 4px; font: 800 14px/1.3 var(--serif); color: #5a3524; border-bottom: 1px solid #c9a97c; }
+.charmLegend p { margin: 2px 0 6px; font-size: 12px; }
+.charmLegend ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.legendRar li { display: grid; grid-template-columns: 84px minmax(0,1fr); gap: 8px; align-items: center; padding: 4px 6px; border-radius: 6px; background: #fff6e2; border: 1px solid #dcc29a; }
+.legendRar li.r4 { box-shadow: inset 0 0 10px #ffd35a77; }
+.legendTray { width: 84px; height: auto; display: block; filter: drop-shadow(0 1px 2px #1d1317a0); }
+.legendRar b { display: flex; align-items: center; gap: 6px; font-size: 13px; }
+.legendRar span { display: block; font-size: 12px; color: #472c21; }
+.legendRar small { display: block; font-size: 11px; color: #7a5a40; }
+.legendKinds li { display: grid; grid-template-columns: 26px 64px minmax(0,1fr); gap: 6px; align-items: center; font-size: 12px; }
+.legendKinds .kindIcon, .legendKinds .famCrest { width: 22px; height: 22px; }
+.legendKinds b { font-size: 12px; }
+.legendLv { display: inline-block; padding: 1px 3px; border-radius: 3px; background: #3a2520; color: #ffe7b0; font: 700 9px/1.4 var(--sans); text-align: center; }
+.playGuide article p { margin: 2px 0 4px; }
+.gArt { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px; padding: 6px; border-radius: 6px; background: #f1dcae; }
+.gArt figure { margin: 0; display: grid; justify-items: center; gap: 2px; }
+.gTag { font-size: 10px; color: #6a4a30; font-weight: 750; }
+.gCard canvas { display: block; border-radius: 4px; box-shadow: 0 1px 3px #3a201488; }
+.gCard + .gCard { margin-left: -2px; }
+.gArrow { font: 800 18px/1 var(--serif); color: #8a5a30; }
+.gChip { display: inline-block; padding: 4px 8px; border-radius: 6px; background: #fff6e2; border: 1px solid #c9a97c; font-size: 12px; line-height: 1.35; text-align: center; color: #472c21; }
+.gChip b { font-size: 15px; color: #8a2a1a; }
+.gChip.ok { background: #e7f2dc; border-color: #7aa25a; }
+.gChip.ng { background: #f6dede; border-color: #c06a5a; }
+.gChip .uiInk, .gChip .lanternIcon img { width: 16px; height: 16px; vertical-align: -3px; }
+.gLord { width: 56px; height: 56px; border-radius: 50%; object-fit: cover; border: 2px solid #c9952a; }
+.gBtn { display: grid; justify-items: center; min-width: 100px; padding: 6px 10px; border-radius: 8px; background: linear-gradient(#5a3a2a, #2e1d18); color: #ffe7b0; font: 800 15px/1.2 var(--serif); }
+.gBtn.koi { background: linear-gradient(#b8352f, #6a1712); }
+.gBtn small { font: 600 10px/1.3 var(--sans); color: #f2d6a6; }
+.gFormula { font-size: 13px; color: #3c271e; }
+.gFormula b { font-size: 16px; color: #8a2a1a; }
+.gFormula b.big { font-size: 19px; }
+.gArt .windArt { width: 96px; height: 64px; object-fit: cover; border-radius: 5px; border: 1px solid #c9a97c; }
+.gShow { position: relative; display: block; width: 120px; height: 96px; border-radius: 6px; background: #3a2720; overflow: hidden; }
+.gShow .charmShowcase { --display-floor: 80%; --display-standard: 70px; --display-seating: 1px; --display-rest-width: 104px; }
+.gArt .charmLegend { width: 100%; text-align: left; }

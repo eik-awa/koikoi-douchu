@@ -13,14 +13,16 @@ const P = {
   priceGrow: 1.6,           // 【同じお守りを買い足すたびに上がる値段(倍)】
   lanternPrice: 5, lanternGrow: 2, // 【提灯の値段】【提灯を1つ買うごとに上がる小判】
   baseCoin: 2,              // 【勝った月にもらえる小判】
+  rarWeight: [0, 10, 6, 2.5, 0.8], // 【珍しさ★1〜★4ごとの茶屋での出やすさ】
+  rarGrow: [0, 1, 1.5, 2.5, 4],     // 【珍しさ★1〜★4ごとの、育てたときの伸び(Lv2からの1段の効き目に掛かる)】
 };
 
 // 難しさ: 物差しは tools/sim_hana_diff.js の「よく考える」自動プレイ(お守り101種・旅の風16種込み)が十二か月を越える率。
 // ふつう 約80% / 難しい 約5% / 鬼 約0.01%
 const DIFFS = {
-  normal: { name: 'ふつう', targetMul: 1, targetRamp: 1, lanterns: P.lanterns, startCoins: P.startCoins, lordSmart: 0 },
-  hard: { name: '難しい', targetMul: 1, targetRamp: 2.74, lanterns: P.lanterns, startCoins: P.startCoins, lordSmart: 0 }, // 【目標の倍率】【月ごとに目標へ掛かる倍率】【提灯】【はじめの小判】【主の賢さ+】
-  oni: { name: '鬼', targetMul: 1, targetRamp: 6, lanterns: 2, startCoins: P.startCoins, lordSmart: 0.5 },
+  normal: { name: 'ふつう', targetMul: 1, targetRamp: 0.88, lanterns: P.lanterns, startCoins: P.startCoins, lordSmart: 0 },
+  hard: { name: '難しい', targetMul: 1, targetRamp: 2.9, lanterns: P.lanterns, startCoins: P.startCoins, lordSmart: 0 }, // 【目標の倍率】【月ごとに目標へ掛かる倍率】【提灯】【はじめの小判】【主の賢さ+】
+  oni: { name: '鬼', targetMul: 1, targetRamp: 9.3, lanterns: 2, startCoins: P.startCoins, lordSmart: 0.5 },
 };
 const DIFF_ORDER = ['normal', 'hard', 'oni'];
 const diffOf = st => DIFFS[st && st.diff] || DIFFS.normal;
@@ -47,7 +49,7 @@ MONTHS.forEach((M, i) => M.cards.forEach(([k, tag], j) => CARDS.push({ id: i * 4
 // お守り: 同じものを買い足すと Lv が上がって効き目が伸びる(max があるものだけ上限)。
 // text は Lv1 の説明、up は Lv が1上がるごとの伸び。
 const grow = (v, n) => n > 0 ? 1 + (v - 1) * n : 1;   // ×v を Lvn で 1+(v-1)n に
-// rar: 1=並 2=上 3=極(茶屋での出やすさ 6:3:1)。fam: 系統(茶屋は持っている系統の品を出しやすい)。seal: 絵の無いお守りの印の字。
+// rar: 珍しさ★1〜★4。強さで決める(★1 加点・小判 / ★2 条件つき×2〜×3 / ★3 ×4〜×9・決まりを大きく変える / ★4 累乗で伸びる・×12以上)。出やすさと育てたときの伸びは P.rarWeight と P.rarGrow。fam: 系統(茶屋は持っている系統の品を出しやすい)。seal: 絵の無いお守りの印の字。
 // factor(f, n) = 掛け算、add(f, n) = 文の足し算(役があるときだけ)、coin(f, n, st) = 勝った月の小判。f は factsOf の中身。
 // kind: take=札取り points=役・加点 mult=掛け算 koi=こいこい coin=小判 rule=決まり(ルールそのものを変える)
 const CHARMS = {
@@ -59,44 +61,44 @@ const CHARMS = {
   sakazuki: { name: '朱の盃', text: '「〜で一杯」がそれぞれ +5文', up: '+5文ずつ', price: 5, kind: 'points', rar: 1, fam: 'cup' },
   kasu: { name: '落ち葉かご', text: 'カスの役が8枚から', up: 'さらに2枚少なく(Lv2まで)', price: 5, kind: 'points', max: 2, rar: 1, fam: 'kasu' },
   tanzaku: { name: '短冊箱', text: '短冊の役が4枚から', up: 'さらに1枚少なく(Lv2まで)', price: 4, kind: 'points', max: 2, rar: 1, fam: 'tan' },
-  koi: { name: '鯉のぼり', text: 'こいこいの基本倍率が +2ずつ', up: 'こいこい1回の倍率 +1', price: 6, kind: 'koi', rar: 1, fam: 'koi' },
+  koi: { name: '鯉のぼり', text: 'こいこいの基本倍率が +2ずつ', up: 'こいこい1回の倍率 +1', price: 6, kind: 'koi', rar: 2, fam: 'koi' },
   maneki: { name: '招き猫', text: '勝った月の小判 +2', up: '小判 +2ずつ', price: 4, kind: 'coin', rar: 1, fam: 'coin' },
   shun: { name: '旬の香', text: '旬の札が1枚につき +2文（通常は+1文）', up: '旬 +1文ずつ', price: 4, kind: 'points', rar: 1, fam: 'shun' },
   seedbox: { name: '種まき袋', text: 'タネの役が4枚から', up: 'さらに1枚少なく(Lv2まで)', price: 4, kind: 'points', max: 2, rar: 1, fam: 'tane' },
   ink: { name: '金墨の筆', text: '赤短・青短がそれぞれ +4文', up: '+4文ずつ', price: 6, kind: 'points', rar: 1, fam: 'tan' },
   bouquet: { name: '旬花の束', text: '旬の札を取るたび、さらに +3文', up: '+3文ずつ', price: 5, kind: 'points', rar: 1, fam: 'shun' },
   crane: { name: '折り鶴', text: '光の役が +2文。五光なら +6文', up: '+2文ずつ', price: 5, kind: 'points', rar: 1, fam: 'hikari' },
-  mirror: { name: '合わせ鏡', text: '手札とめくりの両方で取れた回数だけ ×2（最大4回）', up: '1回ごとの倍率 +1', price: 8, kind: 'mult', rar: 2, fam: 'dual', open: 1, factor: (s, n) => (1 + n) ** Math.min(s.duals, 4) },
-  calendar: { name: '花暦', text: '6か月以上の札を取ると ×3、9か月以上で ×6', up: '×が +2 / +5ずつ', price: 6, kind: 'mult', rar: 2, fam: 'season', open: 1, factor: (s, n) => s.months >= 9 ? grow(6, n) : s.months >= 6 ? grow(3, n) : 1 },
-  starlight: { name: '天の光', text: '光札3枚で ×5、4枚で ×9、5枚で ×15', up: '×がそれぞれ伸びる', price: 10, kind: 'mult', rar: 3, fam: 'hikari', open: 1, factor: (s, n) => s.lights === 5 ? grow(15, n) : s.lights === 4 ? grow(9, n) : s.lights === 3 ? grow(5, n) : 1 },
-  festival: { name: '百花祭', text: '役が2種類で ×3、3種類以上で ×6', up: '×が +2 / +5ずつ', price: 7, kind: 'mult', rar: 2, fam: 'yaku', open: 1, factor: (s, n) => s.yaku.size >= 3 ? grow(6, n) : s.yaku.size >= 2 ? grow(3, n) : 1 },
-  mooncup: { name: '月夜の大盃', text: '「〜で一杯」を片方そろえると ×4、両方で ×9', up: '×が +3 / +8ずつ', price: 8, kind: 'mult', rar: 2, fam: 'cup', open: 1, factor: (s, n) => s.cups === 2 ? grow(9, n) : s.cups === 1 ? grow(4, n) : 1 },
-  thunder: { name: '雷鯉', text: 'こいこい1回につき ×3（例：2回で ×9）', up: '1回ごとの倍率 +2', price: 9, kind: 'koi', rar: 3, fam: 'koi', open: 1, factor: (s, n) => (1 + 2 * n) ** s.calls },
+  mirror: { name: '合わせ鏡', text: '手札とめくりの両方で取れた回数だけ ×2（最大4回）', up: '1回ごとの倍率 +1', price: 8, kind: 'mult', rar: 4, fam: 'dual', open: 1, factor: (s, n) => (1 + n) ** Math.min(s.duals, 4) },
+  calendar: { name: '花暦', text: '6か月以上の札を取ると ×3、9か月以上で ×6', up: '×が +2 / +5ずつ', price: 6, kind: 'mult', rar: 3, fam: 'season', open: 1, factor: (s, n) => s.months >= 9 ? grow(6, n) : s.months >= 6 ? grow(3, n) : 1 },
+  starlight: { name: '天の光', text: '光札3枚で ×5、4枚で ×9、5枚で ×15', up: '×がそれぞれ伸びる', price: 10, kind: 'mult', rar: 4, fam: 'hikari', open: 1, factor: (s, n) => s.lights === 5 ? grow(15, n) : s.lights === 4 ? grow(9, n) : s.lights === 3 ? grow(5, n) : 1 },
+  festival: { name: '百花祭', text: '役が2種類で ×3、3種類以上で ×6', up: '×が +2 / +5ずつ', price: 7, kind: 'mult', rar: 3, fam: 'yaku', open: 1, factor: (s, n) => s.yaku.size >= 3 ? grow(6, n) : s.yaku.size >= 2 ? grow(3, n) : 1 },
+  mooncup: { name: '月夜の大盃', text: '「〜で一杯」を片方そろえると ×4、両方で ×9', up: '×が +3 / +8ずつ', price: 8, kind: 'mult', rar: 3, fam: 'cup', open: 1, factor: (s, n) => s.cups === 2 ? grow(9, n) : s.cups === 1 ? grow(4, n) : 1 },
+  thunder: { name: '雷鯉', text: 'こいこい1回につき ×3（例：2回で ×9）', up: '1回ごとの倍率 +2', price: 9, kind: 'koi', rar: 4, fam: 'koi', open: 1, factor: (s, n) => (1 + 2 * n) ** s.calls },
   phoenix: { name: '残り火の鳳凰', text: '提灯が2つ以下で ×2、最後の1つで ×5', up: '×が +1 / +4ずつ', price: 6, kind: 'mult', rar: 2, fam: 'lantern', open: 1, factor: (s, n) => s.lanterns <= 1 ? grow(5, n) : s.lanterns === 2 ? grow(2, n) : 1 },
-  brocade: { name: '錦の短冊', text: '赤短か青短で ×3、両方そろうと ×8', up: '×が +2 / +7ずつ', price: 7, kind: 'mult', rar: 2, fam: 'tan', open: 1, factor: (s, n) => s.ribbons === 2 ? grow(8, n) : s.ribbons === 1 ? grow(3, n) : 1 },
-  beasts: { name: '三獣の印', text: '猪鹿蝶をそろえると ×7', up: '×が +6ずつ', price: 8, kind: 'mult', rar: 2, fam: 'tane', open: 1, factor: (s, n) => s.yaku.has('inoshika') ? grow(7, n) : 1 },
-  leafstorm: { name: '落葉千枚', text: 'カスが10枚で ×4、16枚で ×8', up: '×が +3 / +7ずつ', price: 6, kind: 'mult', rar: 2, fam: 'kasu', open: 1, factor: (s, n) => s.plain >= 16 ? grow(8, n) : s.plain >= 10 ? grow(4, n) : 1 },
-  lastleaf: { name: '最後の花びら', text: '残り手札が2枚以下で ×3、最後の一手で ×8', up: '×が +2 / +7ずつ', price: 6, kind: 'koi', rar: 2, fam: 'tempo', open: 1, factor: (s, n) => s.hand === 0 ? grow(8, n) : s.hand <= 2 ? grow(3, n) : 1 },
-  fireworks: { name: '迎春花火', text: '旬の札2枚で ×2、その月の4枚すべてで ×8', up: '×が +1 / +7ずつ', price: 8, kind: 'mult', rar: 2, fam: 'shun', open: 1, factor: (s, n) => s.seasonal >= 4 ? grow(8, n) : s.seasonal >= 2 ? grow(2, n) : 1 },
+  brocade: { name: '錦の短冊', text: '赤短か青短で ×3、両方そろうと ×8', up: '×が +2 / +7ずつ', price: 7, kind: 'mult', rar: 3, fam: 'tan', open: 1, factor: (s, n) => s.ribbons === 2 ? grow(8, n) : s.ribbons === 1 ? grow(3, n) : 1 },
+  beasts: { name: '三獣の印', text: '猪鹿蝶をそろえると ×7', up: '×が +6ずつ', price: 8, kind: 'mult', rar: 3, fam: 'tane', open: 1, factor: (s, n) => s.yaku.has('inoshika') ? grow(7, n) : 1 },
+  leafstorm: { name: '落葉千枚', text: 'カスが10枚で ×4、16枚で ×8', up: '×が +3 / +7ずつ', price: 6, kind: 'mult', rar: 3, fam: 'kasu', open: 1, factor: (s, n) => s.plain >= 16 ? grow(8, n) : s.plain >= 10 ? grow(4, n) : 1 },
+  lastleaf: { name: '最後の花びら', text: '残り手札が2枚以下で ×3、最後の一手で ×8', up: '×が +2 / +7ずつ', price: 6, kind: 'koi', rar: 3, fam: 'tempo', open: 1, factor: (s, n) => s.hand === 0 ? grow(8, n) : s.hand <= 2 ? grow(3, n) : 1 },
+  fireworks: { name: '迎春花火', text: '旬の札2枚で ×2、その月の4枚すべてで ×8', up: '×が +1 / +7ずつ', price: 8, kind: 'mult', rar: 3, fam: 'shun', open: 1, factor: (s, n) => s.seasonal >= 4 ? grow(8, n) : s.seasonal >= 2 ? grow(2, n) : 1 },
 
   // ---- 光 ----
   tsukiakari: { name: '月明かり', seal: '明', text: '光札1枚につき +3文', up: '+3文ずつ', price: 4, kind: 'points', rar: 1, fam: 'hikari', add: (f, n) => 3 * n * f.lights },
   kagerou: { name: '陽炎の鏡', seal: '陽', text: '光札を1枚でも取っていれば ×2', up: '×+1ずつ', price: 6, kind: 'mult', rar: 2, fam: 'hikari', factor: (f, n) => f.lights >= 1 ? grow(2, n) : 1 },
-  gokan: { name: '五光の冠', seal: '冠', text: '五光で ×30', up: '×+20ずつ', price: 9, kind: 'mult', rar: 3, fam: 'hikari', factor: (f, n) => f.lights >= 5 ? 10 + 20 * n : 1 },
+  gokan: { name: '五光の冠', seal: '冠', text: '五光で ×30', up: '×+20ずつ', price: 9, kind: 'mult', rar: 4, fam: 'hikari', factor: (f, n) => f.lights >= 5 ? 10 + 20 * n : 1 },
   ameyadori: { name: '雨宿りの傘', seal: '傘', text: '雨の光札(柳)を取っていれば ×3', up: '×+2ずつ', price: 6, kind: 'mult', rar: 2, fam: 'hikari', factor: (f, n) => f.tags.has('ame') ? grow(3, n) : 1 },
   hikarinoki: { name: '光の木', seal: '樹', text: '光札3枚以上で勝つと 小判 +4', up: '小判 +4ずつ', price: 5, kind: 'coin', rar: 2, fam: 'hikari', coin: (f, n) => f.lights >= 3 ? 4 * n : 0 },
   ametou: { name: '雨夜の灯', seal: '夜', text: '雨の光札も三光・四光に数える', up: '', price: 6, kind: 'rule', max: 1, rar: 2, fam: 'hikari' },
   kinkan: { name: '金の冠', seal: '金', text: '光札3枚と短冊3枚以上で ×6', up: '×+5ずつ', price: 9, kind: 'mult', rar: 3, fam: 'hikari', open: 1, factor: (f, n) => f.lights >= 3 && f.tan >= 3 ? grow(6, n) : 1 },
-  hagoromo: { name: '天の羽衣', seal: '羽', text: '鶴と鳳凰の両方を取っていれば ×6', up: '×+5ずつ', price: 7, kind: 'mult', rar: 2, fam: 'hikari', factor: (f, n) => f.tags.has('tsuru') && f.tags.has('houou') ? grow(6, n) : 1 },
+  hagoromo: { name: '天の羽衣', seal: '羽', text: '鶴と鳳凰の両方を取っていれば ×6', up: '×+5ずつ', price: 7, kind: 'mult', rar: 3, fam: 'hikari', factor: (f, n) => f.tags.has('tsuru') && f.tags.has('houou') ? grow(6, n) : 1 },
   // ---- 短冊 ----
   akaito: { name: '赤い糸', seal: '糸', text: '短冊1枚につき +2文', up: '+2文ずつ', price: 4, kind: 'points', rar: 1, fam: 'tan', add: (f, n) => 2 * n * f.tan },
   aizome: { name: '藍染めの布', seal: '藍', text: '青短の札1枚につき ×1.5', up: '1枚ごと ×+0.5', price: 7, kind: 'mult', rar: 2, fam: 'tan', factor: (f, n) => (1 + 0.5 * n) ** f.ao },
-  tanzakuren: { name: '短冊の簾', seal: '簾', text: '短冊が5枚以上で ×4', up: '×+3ずつ', price: 6, kind: 'mult', rar: 2, fam: 'tan', open: 1, factor: (f, n) => f.tan >= 5 ? grow(4, n) : 1 },
+  tanzakuren: { name: '短冊の簾', seal: '簾', text: '短冊が5枚以上で ×4', up: '×+3ずつ', price: 6, kind: 'mult', rar: 3, fam: 'tan', open: 1, factor: (f, n) => f.tan >= 5 ? grow(4, n) : 1 },
   tanabata: { name: '星合いの笹', seal: '星', text: '赤短・青短が2枚でそろう', up: '', price: 9, kind: 'rule', max: 1, rar: 3, fam: 'tan' },
   fudezutsu: { name: '筆筒', seal: '筆', text: '短冊の役で勝つと 小判 +3', up: '小判 +3ずつ', price: 4, kind: 'coin', rar: 1, fam: 'tan', coin: (f, n) => ['tan', 'akatan', 'aotan'].some(k => f.yaku.has(k)) ? 3 * n : 0 },
   // ---- タネ ----
   kotori: { name: '小鳥の巣', seal: '巣', text: 'タネ1枚につき +2文', up: '+2文ずつ', price: 4, kind: 'points', rar: 1, fam: 'tane', add: (f, n) => 2 * n * f.tane },
-  mushikago: { name: '虫かご', seal: '虫', text: 'タネが5枚以上で ×4', up: '×+3ずつ', price: 6, kind: 'mult', rar: 2, fam: 'tane', open: 1, factor: (f, n) => f.tane >= 5 ? grow(4, n) : 1 },
+  mushikago: { name: '虫かご', seal: '虫', text: 'タネが5枚以上で ×4', up: '×+3ずつ', price: 6, kind: 'mult', rar: 3, fam: 'tane', open: 1, factor: (f, n) => f.tane >= 5 ? grow(4, n) : 1 },
   kemonomichi: { name: '獣の径', seal: '径', text: '猪鹿蝶が2枚でそろう', up: '', price: 9, kind: 'rule', max: 1, rar: 3, fam: 'tane' },
   tsubame: { name: '燕の便り', seal: '燕', text: '燕(柳のタネ)を取っていれば ×3', up: '×+2ずつ', price: 6, kind: 'mult', rar: 2, fam: 'tane', factor: (f, n) => f.tags.has('tsubame') ? grow(3, n) : 1 },
   karigane: { name: '雁が音', seal: '雁', text: '雁(芒のタネ)を取っていれば ×3', up: '×+2ずつ', price: 6, kind: 'mult', rar: 2, fam: 'tane', factor: (f, n) => f.tags.has('kari') ? grow(3, n) : 1 },
@@ -106,16 +108,16 @@ const CHARMS = {
   hakidashi: { name: '掃き出しの箒', seal: '箒', text: 'カス1枚につき +1文', up: '+1文ずつ', price: 4, kind: 'points', rar: 1, fam: 'kasu', add: (f, n) => n * f.plain },
   kirinoha: { name: '桐の葉', seal: '桐', text: '桐のカスは2枚分に数える', up: '', price: 5, kind: 'rule', max: 1, rar: 2, fam: 'kasu' },
   kikunotsuyu: { name: '菊の露', seal: '露', text: '菊の盃をカスにも数える', up: '', price: 4, kind: 'rule', max: 1, rar: 1, fam: 'kasu' },
-  ochibaodori: { name: '落ち葉踊り', seal: '踊', text: 'カスが12枚以上で ×6', up: '×+5ずつ', price: 7, kind: 'mult', rar: 2, fam: 'kasu', factor: (f, n) => f.plain >= 12 ? grow(6, n) : 1 },
+  ochibaodori: { name: '落ち葉踊り', seal: '踊', text: 'カスが12枚以上で ×6', up: '×+5ずつ', price: 7, kind: 'mult', rar: 3, fam: 'kasu', factor: (f, n) => f.plain >= 12 ? grow(6, n) : 1 },
   mushiro: { name: '大きな筵', seal: '筵', text: '取り札が20枚以上で ×3', up: '×+2ずつ', price: 6, kind: 'mult', rar: 2, fam: 'kasu', factor: (f, n) => f.taken >= 20 ? grow(3, n) : 1 },
   // ---- 一杯 ----
   tokkuri: { name: '徳利', seal: '徳', text: '菊の盃を取っていれば ×2', up: '×+1ずつ', price: 5, kind: 'mult', rar: 1, fam: 'cup', factor: (f, n) => f.tags.has('sakazuki') ? grow(2, n) : 1 },
   yoizuki: { name: '宵月の膳', seal: '宵', text: '「〜で一杯」1つにつき 勝った月の小判 +2', up: '小判 +2ずつ', price: 4, kind: 'coin', rar: 1, fam: 'cup', coin: (f, n) => 2 * n * f.cups },
-  hanayoi: { name: '花酔い', seal: '酔', text: '「〜で一杯」があれば、こいこい1回につき ×2', up: '1回ごと ×+1', price: 7, kind: 'koi', rar: 2, fam: 'cup', factor: (f, n) => f.cups ? (1 + n) ** f.calls : 1 },
+  hanayoi: { name: '花酔い', seal: '酔', text: '「〜で一杯」があれば、こいこい1回につき ×2', up: '1回ごと ×+1', price: 7, kind: 'koi', rar: 3, fam: 'cup', factor: (f, n) => f.cups ? (1 + n) ** f.calls : 1 },
   kikuzake: { name: '菊酒', seal: '菊', text: '菊の札はどの月とも合う', up: '', price: 9, kind: 'rule', max: 1, rar: 3, fam: 'cup' },
   // ---- こいこい ----
   bakuchi: { name: '博打の賽', seal: '賽', text: 'こいこい1回につき +6文', up: '+6文ずつ', price: 4, kind: 'points', rar: 1, fam: 'koi', add: (f, n) => 6 * n * f.calls },
-  daruma: { name: '起き上がり達磨', seal: '達', text: 'こいこいのあと役ができずに終わっても、半分の文が残る', up: '', price: 7, kind: 'rule', max: 1, rar: 2, fam: 'koi' },
+  daruma: { name: '起き上がり達磨', seal: '達', text: 'こいこいのあと役ができずに終わっても、半分の文が残る', up: '', price: 7, kind: 'rule', max: 1, rar: 3, fam: 'koi' },
   nobori: { name: '昇り竜', seal: '竜', text: 'こいこい2回以上で ×6', up: '×+5ずつ', price: 9, kind: 'koi', rar: 3, fam: 'koi', open: 1, factor: (f, n) => f.calls >= 2 ? grow(6, n) : 1 },
   kiai: { name: '気合いの鉢巻', seal: '気', text: 'こいこいを1回でもしていれば ×3', up: '×+2ずつ', price: 7, kind: 'koi', rar: 2, fam: 'koi', open: 1, factor: (f, n) => f.calls >= 1 ? grow(3, n) : 1 },
   sugoroku: { name: '道中双六', seal: '六', text: 'こいこいして勝った月は 小判 +3', up: '小判 +3ずつ', price: 4, kind: 'coin', rar: 1, fam: 'koi', coin: (f, n) => f.calls ? 3 * n : 0 },
@@ -126,54 +128,55 @@ const CHARMS = {
   fuyu: { name: '冬籠り', seal: '冬', text: '冬(十〜十二月)の札が5枚以上で ×3', up: '×+2ずつ', price: 6, kind: 'mult', rar: 2, fam: 'season', factor: (f, n) => f.seasons[3] >= 5 ? grow(3, n) : 1 },
   shikiori: { name: '四季折々', seal: '四', text: '春・夏・秋・冬の札をどれも取っていれば ×3', up: '×+2ずつ', price: 6, kind: 'mult', rar: 2, fam: 'season', factor: (f, n) => f.seasons.every(v => v > 0) ? grow(3, n) : 1 },
   shunnokaze: { name: '旬の風', seal: '風', text: '前後の月の札も旬になる', up: '', price: 6, kind: 'rule', max: 1, rar: 2, fam: 'shun' },
-  kaika: { name: '満開', seal: '咲', text: 'ひと月の4枚をすべて取るたび ×2', up: '1回ごと ×+1', price: 7, kind: 'mult', rar: 2, fam: 'season', factor: (f, n) => (1 + n) ** f.full },
-  hatsuyume: { name: '初夢', seal: '夢', text: '一月〜三月の対局で ×4', up: '×+3ずつ', price: 5, kind: 'mult', rar: 1, fam: 'month', factor: (f, n) => f.month <= 2 && !f.cycle ? grow(4, n) : 1 },
+  kaika: { name: '満開', seal: '咲', text: 'ひと月の4枚をすべて取るたび ×2', up: '1回ごと ×+1', price: 7, kind: 'mult', rar: 3, fam: 'season', factor: (f, n) => (1 + n) ** f.full },
+  hatsuyume: { name: '初夢', seal: '夢', text: '一月〜三月の対局で ×4', up: '×+3ずつ', price: 5, kind: 'mult', rar: 2, fam: 'month', factor: (f, n) => f.month <= 2 && !f.cycle ? grow(4, n) : 1 },
   sakuramochi: { name: '桜餅', seal: '餅', text: '桜(三月)の札1枚につき +3文', up: '+3文ずつ', price: 4, kind: 'points', rar: 1, fam: 'season', add: (f, n) => 3 * n * f.byMonth[3] },
-  kaeru: { name: '柳の蛙', seal: '蛙', text: '柳(十一月)の札が2枚以上で ×3', up: '×+2ずつ', price: 6, kind: 'mult', rar: 1, fam: 'season', factor: (f, n) => f.byMonth[11] >= 2 ? grow(3, n) : 1 },
+  kaeru: { name: '柳の蛙', seal: '蛙', text: '柳(十一月)の札が2枚以上で ×3', up: '×+2ずつ', price: 6, kind: 'mult', rar: 2, fam: 'season', factor: (f, n) => f.byMonth[11] >= 2 ? grow(3, n) : 1 },
   // ---- 両取り ----
   futago: { name: '双子星', seal: '双', text: '両取り1回につき +4文', up: '+4文ずつ', price: 4, kind: 'points', rar: 1, fam: 'dual', add: (f, n) => 4 * n * f.duals },
-  tomoe: { name: '三つ巴', seal: '巴', text: '両取りが3回以上で ×5', up: '×+4ずつ', price: 7, kind: 'mult', rar: 2, fam: 'dual', open: 1, factor: (f, n) => f.duals >= 3 ? grow(5, n) : 1 },
+  tomoe: { name: '三つ巴', seal: '巴', text: '両取りが3回以上で ×5', up: '×+4ずつ', price: 7, kind: 'mult', rar: 3, fam: 'dual', open: 1, factor: (f, n) => f.duals >= 3 ? grow(5, n) : 1 },
   // ---- 小判 ----
-  kura: { name: '小判の蔵', seal: '蔵', text: '手持ちの小判10枚ごとに ×1.5(5回まで)', up: '1回ごと ×+0.5', price: 7, kind: 'mult', rar: 2, fam: 'coin', open: 1, factor: (f, n) => (1 + 0.5 * n) ** Math.min(5, Math.floor(f.coins / 10)) },
+  kura: { name: '小判の蔵', seal: '蔵', text: '手持ちの小判10枚ごとに ×1.5(5回まで)', up: '1回ごと ×+0.5', price: 7, kind: 'mult', rar: 3, fam: 'coin', open: 1, factor: (f, n) => (1 + 0.5 * n) ** Math.min(5, Math.floor(f.coins / 10)) },
   risoku: { name: '利子の帳面', seal: '利', text: '勝った月、手持ち5枚ごとに小判 +1(5枚まで)', up: '上限 +5ずつ', price: 4, kind: 'coin', rar: 1, fam: 'coin', coin: (f, n) => Math.min(5 * n, Math.floor(f.coins / 5)) },
   nebiki: { name: '値切りの算盤', seal: '値', text: '茶屋の値段が2割引き', up: '3割引きに(Lv2まで)', price: 6, kind: 'coin', max: 2, rar: 2, fam: 'coin' },
   shinagae: { name: '品替えの札', seal: '替', text: '茶屋ごとに1回、品替えが無料', up: '', price: 3, kind: 'coin', max: 1, rar: 1, fam: 'coin' },
   tana: { name: '継ぎ足しの棚', seal: '棚', text: '茶屋の棚が1つ増える', up: 'さらに1つ(Lv2まで)', price: 4, kind: 'coin', max: 2, rar: 1, fam: 'coin' },
-  takarabune: { name: '宝船', seal: '宝', text: '勝った月の小判が1.5倍', up: '+0.5倍ずつ', price: 9, kind: 'coin', rar: 3, fam: 'coin' },
+  takarabune: { name: '宝船', seal: '宝', text: '勝った月の小判が1.5倍', up: '+0.5倍ずつ', price: 9, kind: 'coin', rar: 4, fam: 'coin' },
   zenigame: { name: '銭亀', seal: '亀', text: '前の茶屋で小判を使わなかったら、勝った月の小判 +4', up: '小判 +4ずつ', price: 4, kind: 'coin', rar: 1, fam: 'coin', coin: (f, n, st) => st.noSpend ? 4 * n : 0 },
   // ---- 提灯・やり直し ----
   toumyou: { name: '灯明', seal: '灯', text: '提灯1つにつき +4文', up: '+4文ずつ', price: 4, kind: 'points', rar: 1, fam: 'lantern', add: (f, n) => 4 * n * f.lanterns },
-  migawari: { name: '身代わり人形', seal: '身', text: '主に負けても提灯を使わない(1巡に1回)', up: '', price: 6, kind: 'rule', max: 1, rar: 2, fam: 'lantern' },
+  migawari: { name: '身代わり人形', seal: '身', text: '主に負けても提灯を使わない(1巡に1回)', up: '', price: 6, kind: 'rule', max: 1, rar: 3, fam: 'lantern' },
   yoake: { name: '夜明けの鶏', seal: '暁', text: 'やり直しの月は ×3', up: '×+2ずつ', price: 5, kind: 'mult', rar: 2, fam: 'lantern', factor: (f, n) => f.retry ? grow(3, n) : 1 },
-  renshou: { name: '連勝の鉢巻', seal: '勝', text: 'やり直さずに勝ち続けた月1つにつき ×+0.5', up: '1つごと +0.5', price: 7, kind: 'mult', rar: 2, fam: 'lantern', open: 1, factor: (f, n) => 1 + 0.5 * n * f.streak },
+  renshou: { name: '連勝の鉢巻', seal: '勝', text: 'やり直さずに勝ち続けた月1つにつき ×+0.5', up: '1つごと +0.5', price: 7, kind: 'mult', rar: 3, fam: 'lantern', open: 1, factor: (f, n) => 1 + 0.5 * n * f.streak },
   // ---- 場 ----
   niwa: { name: '枯山水', seal: '庭', text: '場札が4枚以下で ×3', up: '×+2ずつ', price: 6, kind: 'mult', rar: 2, fam: 'field', factor: (f, n) => f.field <= 4 ? grow(3, n) : 1 },
   hiroba: { name: '広小路', seal: '広', text: '場に残っている札1枚につき +1文', up: '+1文ずつ', price: 4, kind: 'points', rar: 1, fam: 'field', add: (f, n) => n * f.field },
-  sakidori: { name: '先取りの網', seal: '網', text: '月の始めに、場のいちばん良い札を1枚取る', up: '', price: 10, kind: 'take', max: 1, rar: 3, fam: 'field' },
+  sakidori: { name: '先取りの網', seal: '網', text: '月の始めに、場のいちばん良い札を1枚取る', up: '', price: 10, kind: 'take', max: 1, rar: 4, fam: 'field' },
   sutefuda: { name: '捨て札の妙', seal: '捨', text: '取れずに場に置いた札1枚につき +2文', up: '+2文ずつ', price: 4, kind: 'points', rar: 1, fam: 'field', add: (f, n) => 2 * n * f.lays },
   // ---- 主 ----
   oiharai: { name: '追い払いの鈴', seal: '払', text: '主の手札が1枚少ない', up: 'さらに1枚(Lv2まで)', price: 7, kind: 'take', max: 2, rar: 2, fam: 'lord' },
   jama: { name: '邪魔立て', seal: '邪', text: '主の取り札が6枚以下なら ×3', up: '×+2ずつ', price: 6, kind: 'mult', rar: 2, fam: 'lord', factor: (f, n) => f.ocaps <= 6 ? grow(3, n) : 1 },
-  kekkai: { name: '結界の注連縄', seal: '結', text: '主の役を月に1度だけ見逃させる', up: '', price: 10, kind: 'rule', max: 1, rar: 3, fam: 'lord' },
-  hebi: { name: '蛇の目', seal: '蛇', text: '主が役まであと1枚のときにあがると ×4', up: '×+3ずつ', price: 6, kind: 'mult', rar: 2, fam: 'lord', factor: (f, n) => f.lordNear ? grow(4, n) : 1 },
+  kekkai: { name: '結界の注連縄', seal: '結', text: '主の役を月に1度だけ見逃させる', up: '', price: 10, kind: 'rule', max: 1, rar: 4, fam: 'lord' },
+  hebi: { name: '蛇の目', seal: '蛇', text: '主が役まであと1枚のときにあがると ×4', up: '×+3ずつ', price: 6, kind: 'mult', rar: 3, fam: 'lord', factor: (f, n) => f.lordNear ? grow(4, n) : 1 },
   uchitori: { name: '討ち取りの印', seal: '討', text: '主の好きな札を取るたび +3文', up: '+3文ずつ', price: 4, kind: 'points', rar: 1, fam: 'lord', add: (f, n) => 3 * n * f.denies },
   // ---- 勢い ----
   hayaashi: { name: '早足の草鞋', seal: '速', text: '手札が5枚以上残っていれば ×3', up: '×+2ずつ', price: 6, kind: 'mult', rar: 2, fam: 'tempo', open: 1, factor: (f, n) => f.hand >= 5 ? grow(3, n) : 1 },
-  shinobi: { name: '忍び足', seal: '忍', text: '取り札が10枚以下なら ×4', up: '×+3ずつ', price: 6, kind: 'mult', rar: 2, fam: 'tempo', factor: (f, n) => f.taken <= 10 ? grow(4, n) : 1 },
-  ichigeki: { name: '一撃の札', seal: '一', text: '役が1種類だけなら ×3', up: '×+2ずつ', price: 6, kind: 'mult', rar: 1, fam: 'tempo', factor: (f, n) => f.yaku.size === 1 ? grow(3, n) : 1 },
+  shinobi: { name: '忍び足', seal: '忍', text: '取り札が10枚以下なら ×4', up: '×+3ずつ', price: 6, kind: 'mult', rar: 3, fam: 'tempo', factor: (f, n) => f.taken <= 10 ? grow(4, n) : 1 },
+  ichigeki: { name: '一撃の札', seal: '一', text: '役が1種類だけなら ×3', up: '×+2ずつ', price: 6, kind: 'mult', rar: 2, fam: 'tempo', factor: (f, n) => f.yaku.size === 1 ? grow(3, n) : 1 },
   // ---- 集める・絞る ----
-  shoujin: { name: '精進の数珠', seal: '精', text: 'お守りが4つ以下なら ×5', up: '×+4ずつ', price: 7, kind: 'mult', rar: 2, fam: 'collect', open: 1, factor: (f, n) => f.charms <= 4 ? grow(5, n) : 1 },
-  hyakki: { name: '百鬼の行列', seal: '百', text: 'お守り1つにつき ×+0.25', up: '1つごと +0.25', price: 9, kind: 'mult', rar: 3, fam: 'collect', factor: (f, n) => 1 + 0.25 * n * f.charms },
+  shoujin: { name: '精進の数珠', seal: '精', text: 'お守りが4つ以下なら ×5', up: '×+4ずつ', price: 7, kind: 'mult', rar: 3, fam: 'collect', open: 1, factor: (f, n) => f.charms <= 4 ? grow(5, n) : 1 },
+  hyakki: { name: '百鬼の行列', seal: '百', text: 'お守り1つにつき ×+0.25', up: '1つごと +0.25', price: 9, kind: 'mult', rar: 4, fam: 'collect', factor: (f, n) => 1 + 0.25 * n * f.charms },
   tsuzura: { name: '葛籠', seal: '葛', text: 'お守りの Lv の合計1につき +2文', up: '+2文ずつ', price: 4, kind: 'points', rar: 1, fam: 'collect', add: (f, n) => 2 * n * f.lvSum },
   hanaguruma: { name: '花車', seal: '車', text: '光・タネ・短冊・カスを全部取っていれば ×2', up: '×+1ずつ', price: 5, kind: 'mult', rar: 1, fam: 'yaku', factor: (f, n) => f.kinds >= 4 ? grow(2, n) : 1 },
   // ---- 月日・お題 ----
-  tsukihi: { name: '月日の砂時計', seal: '日', text: '月が進むほど伸びる(1か月ごとに ×+0.3)', up: '1か月ごと +0.3', price: 7, kind: 'mult', rar: 2, fam: 'month', open: 1, factor: (f, n) => 1 + 0.3 * n * (f.month + 12 * f.cycle) },
-  shiwasu: { name: '師走の太鼓', seal: '師', text: '十二月の対局で ×12', up: '×+11ずつ', price: 6, kind: 'mult', rar: 2, fam: 'month', factor: (f, n) => f.month === 11 ? grow(12, n) : 1 },
+  tsukihi: { name: '月日の砂時計', seal: '日', text: '月が進むほど伸びる(1か月ごとに ×+0.3)', up: '1か月ごと +0.3', price: 7, kind: 'mult', rar: 3, fam: 'month', open: 1, factor: (f, n) => 1 + 0.3 * n * (f.month + 12 * f.cycle) },
+  shiwasu: { name: '師走の太鼓', seal: '師', text: '十二月の対局で ×12', up: '×+11ずつ', price: 6, kind: 'mult', rar: 4, fam: 'month', factor: (f, n) => f.month === 11 ? grow(12, n) : 1 },
   negai: { name: '願い札', seal: '願', text: '月のお題を満たしていれば ×3', up: '×+2ずつ', price: 6, kind: 'mult', rar: 2, fam: 'month', open: 1, factor: (f, n) => f.wish ? grow(3, n) : 1 },
   ema: { name: '絵馬', seal: '絵', text: 'お題の小判が2倍', up: '+1倍ずつ', price: 4, kind: 'coin', rar: 1, fam: 'month' },
 };
 const CHARM_ORDER = Object.keys(CHARMS);
-const RARITY = ['', '並', '上', '極'];
+// 珍しさ: 星の数とお盆の色で見分ける
+const RARITY = ['', '白木の盆', '朱の盆', '紫の盆', '金の盆'];
 
 // 旅の風: 旅ごとに1つ吹く特別な決まり(旅の種で決まる)
 const EVENTS = {
@@ -186,7 +189,7 @@ const EVENTS = {
   momiji: { name: '紅葉の便り', text: '七月〜十月の札はいつでも旬' },
   bakuchi: { name: '博打の夜', text: 'こいこい1回につき ×2。こいこいに失敗すると提灯をもう1つ失う' },
   shunran: { name: '旬の嵐', text: '旬の札 +2文。前後の月の札も旬' },
-  chinpin: { name: '珍品の旅', text: '茶屋の棚に「極」のお守りが1つ足される' },
+  chinpin: { name: '珍品の旅', text: '茶屋の棚に★4(金の盆)のお守りが1つ足される' },
   karugaru: { name: '身軽な旅', text: 'お守りは8つまで。合計倍率 ×4' },
   futago: { name: '双子の月', text: '両取り1回につき +4文' },
   yudan: { name: '主の油断', text: '主はじゃまをせず、手札が1枚少ない。目標は1.25倍' },
@@ -220,6 +223,9 @@ const lordYaku = (st, ys) => ys.filter((y) => LORDS[st.month].yaku.includes(LIGH
 
 function rng(seed) { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 const lvOf = (st, k) => (st.lv && st.lv[k]) || (st.charms && st.charms.includes(k) ? 1 : 0);
+// 効き目の Lv: Lv1 はそのまま。Lv2 からの1段ごとの伸びに、珍しさの倍率(P.rarGrow)が掛かる
+const powerOf = (k, lv) => lv > 1 ? 1 + (lv - 1) * P.rarGrow[(CHARMS[k] && CHARMS[k].rar) || 1] : lv;
+const effLv = (st, k) => powerOf(k, lvOf(st, k));
 const has = (st, k) => lvOf(st, k) > 0;
 // 役の計算に渡す「お守りの Lv」(配列でも { key: Lv } でも受ける)
 const lvMap = (charms) => Array.isArray(charms) ? Object.fromEntries(charms.map(k => [k, 1])) : (charms || {});
@@ -502,7 +508,7 @@ function oppPlay(st, ev = []) {
   return ev;
 }
 // 役ができたとき: あがる / こいこい
-const koiStep = st => 1 + lvOf(st, 'koi');
+const koiStep = st => 1 + effLv(st, 'koi');
 const koiCalls = st => st.koiCount ?? Math.max(0, Math.floor(((st.mult || 1) - 1) / koiStep(st)));
 // お守りの条件を調べるための、いまの取り札と旅のようす
 function factsOf(st, ys, calls) {
@@ -543,12 +549,12 @@ function score(st, ys = yakuOf(st.caps, rulesOf(st)), next = false) {
   const facts = factsOf(st, ys, koiCalls(st) + Number(next));
   const fx = EVENT_FX[st.event], evName = st.event && EVENTS[st.event] ? EVENTS[st.event].name : '';
   const adds = st.charms.flatMap(key => {
-    const value = Math.floor(CHARMS[key]?.add?.(facts, lvOf(st, key)) || 0);
+    const value = Math.floor(CHARMS[key]?.add?.(facts, effLv(st, key)) || 0);
     return value > 0 ? [{ key, value }] : [];
   });
   if (fx && fx.add) { const value = Math.floor(fx.add(facts)); if (value > 0) adds.push({ key: '@' + st.event, name: evName, value }); }
   const factors = st.charms.flatMap(key => {
-    const value = CHARMS[key]?.factor?.(facts, lvOf(st, key)) || 1;
+    const value = CHARMS[key]?.factor?.(facts, effLv(st, key)) || 1;
     return value > 1 ? [{ key, value }] : [];
   });
   if (fx && fx.factor) { const value = fx.factor(facts); if (value > 1) factors.push({ key: '@' + st.event, name: evName, value }); }
@@ -562,9 +568,9 @@ const coinReward = st => {
   const tg = target(st), extra = Math.max(0, st.bank - tg);
   const wish = moonWish(st), bonus = wish?.done && st.bank >= tg ? wish.coins * (1 + lvOf(st, 'ema')) : 0;
   const ys = st.lastYaku || [], facts = factsOf(st, ys, koiCalls(st));
-  const charmCoins = st.charms.reduce((a, key) => a + (CHARMS[key]?.coin?.(facts, lvOf(st, key), st) || 0), 0);
+  const charmCoins = st.charms.reduce((a, key) => a + (CHARMS[key]?.coin?.(facts, effLv(st, key), st) || 0), 0);
   const raw = Math.max(0, P.baseCoin - (evIs(st, 'fukunokami') ? 1 : 0)) + 2 * lvOf(st, 'maneki') + Math.min(3, Math.floor(extra)) + Math.floor(3 * Math.log2(1 + extra / tg)) + bonus + charmCoins;
-  return Math.floor(raw * (1 + 0.5 * lvOf(st, 'takarabune')));
+  return Math.floor(raw * (1 + 0.5 * effLv(st, 'takarabune')));
 };
 function decide(st, koikoi, ev = []) {
   if (st.phase !== 'decide') return ev;
@@ -629,12 +635,12 @@ const freeRerolls = st => (has(st, 'shinagae') ? 1 : 0) + (evIs(st, 'kenyaku') ?
 const rerollPrice = st => { const n = (st.shopRolls || 0) - freeRerolls(st); return n < 0 ? 0 : P.reroll + P.rerollGrow * n; };
 const shopSize = st => P.shopSize + lvOf(st, 'tana') + (evIs(st, 'ooichi') ? 3 : 0) + (evIs(st, 'chinpin') ? 1 : 0) + (st.extraShopOffer === true ? 1 : 0); // 図鑑のご褒美で棚+1
 const charmLimit = st => evIs(st, 'karugaru') ? 8 : Infinity;
-// 棚: 珍しさで出やすさが変わる(並6・上3・極1)。持っているお守りと同じ系統は出やすい
+// 棚: 珍しさで出やすさが変わる(P.rarWeight)。持っているお守りと同じ系統は出やすい
 function rollShop(st) {
   const r = rng(st.seed * 13 + (st.cycle || 0) * 7919 + st.month * 101 + (st.rerolls || 0) * 7);
   const pool = CHARM_ORDER.filter((k) => priceOf(st, k) != null && !has(st, k));
   const fams = new Set(st.charms.map(k => CHARMS[k].fam));
-  const weight = k => [0, 6, 3, 1][CHARMS[k].rar] * (fams.has(CHARMS[k].fam) ? 2.5 : 1);
+  const weight = k => P.rarWeight[CHARMS[k].rar] * (fams.has(CHARMS[k].fam) ? 2.5 : 1);
   const draw = cands => {
     if (!cands.length) return null;
     let t = r() * cands.reduce((a, k) => a + weight(k), 0);
@@ -650,7 +656,7 @@ function rollShop(st) {
     out.push(k); pool.splice(pool.indexOf(k), 1);
   }
   if (evIs(st, 'chinpin')) {
-    const k = draw(pool.filter(x => CHARMS[x].rar === 3)) || draw(pool); if (k) out[out.length - 1] = k;
+    const k = draw(pool.filter(x => CHARMS[x].rar === 4)) || draw(pool); if (k) out[out.length - 1] = k;
   }
   return out;
 }
@@ -687,6 +693,6 @@ function preview(st, hi, picks = {}) {
 }
 
 const API = { P, quirk, DIFFS, DIFF_ORDER, diffOf, CARDS, MONTHS, KIND_VAL, CHARMS, CHARM_ORDER, RARITY, EVENTS, EVENT_ORDER, LORDS, lordYaku, LIGHTS, lay, oppChoose, target, oppPlay, oppTakeOf, lordWant, newRun, openingOffers, openingPicks, chooseOpening, moonWish, dealMonth, shun, peek, yakuOf, sumPts, progress, matchesOf, takeOptions, takeOf, rulesOf, factsOf,
-  play, decide, score, bankNow, coinReward, seasonalValue, afterMonth, lanternCost, buy, reroll, rerollPrice, soldOut, buyLantern, leaveShop, nextCycle, preview, has, lvOf, priceOf, lanternPrice, shopSize, charmLimit, rng };
+  play, decide, score, bankNow, coinReward, seasonalValue, afterMonth, lanternCost, buy, reroll, rerollPrice, soldOut, buyLantern, leaveShop, nextCycle, preview, has, lvOf, powerOf, effLv, priceOf, lanternPrice, shopSize, charmLimit, rng };
 if (typeof module !== 'undefined') module.exports = API; else root.HN = API;
 })(this);

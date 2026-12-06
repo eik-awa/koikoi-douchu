@@ -66,14 +66,42 @@ const FAM_NAME = { hikari: '光', tan: '短冊', tane: 'タネ', kasu: 'カス',
 const famCrest = (fam, cls = 'famCrest') => fam ? `<img class="${cls}" src="art/families/${fam}.webp" width="24" height="24" alt="${FAM_NAME[fam] || ''}の系統" onerror="this.remove()">` : '';
 const lordImg = nn => `art/${st?.diff === 'oni' ? 'lords-oni' : 'lords'}/${nn}.webp?v=1`;
 const windArt = key => key ? `<img class="windArt" src="art/winds/${key}.webp" width="768" height="512" alt="" onerror="this.remove()">` : '';
-const rarName = key => HN.RARITY[CHARMS[key]?.rar || 1];
+// 珍しさ: 星の数(★1〜★4)とお盆の色(白木・朱・紫・金)
+const rarOf = key => CHARMS[key]?.rar || 1;
+const rarStars = r => '★'.repeat(r);
+const rarName = key => rarStars(rarOf(key));
+const RAR_INFO = [null,
+  { often: 'よく並ぶ', what: '文や小判を足す' },
+  { often: 'ときどき並ぶ', what: '条件つきで ×2〜×3' },
+  { often: 'まれに並ぶ', what: '×4〜×9か、決まりを大きく変える' },
+  { often: 'ごくまれに並ぶ', what: '累乗で伸びるか、×12以上' },
+];
+const KIND_INFO = { take: '札を取りやすくする', points: '役の文を足す', mult: '最後の文に掛ける', koi: 'こいこいするほど伸びる', coin: '小判を増やす', rule: '花札の決まりを変える' };
+const trayImg = (r, rest = 'tray') => `<img class="legendTray" src="art/room/tea-${rest}-r${r}.webp" width="352" height="132" alt="">`;
+// お守りの見かた: 遊び方と茶屋の「?」で同じものを出す
+function charmLegendHtml() {
+  return `<div class="charmLegend">
+    <h3>珍しさ(星とお盆の色)</h3>
+    <p>星が多いお守りほど強く、茶屋に並びにくくなります。育てたときの伸びも大きくなります。</p>
+    <ul class="legendRar">${[1, 2, 3, 4].map(r => `<li class="r${r}">${trayImg(r)}<div><b><i class="rarBadge r${r}">${rarStars(r)}</i>${HN.RARITY[r]}</b>
+      <span>${RAR_INFO[r].what}</span><small>${RAR_INFO[r].often} · 育てたときの伸び ×${HN.P.rarGrow[r]}</small></div></li>`).join('')}</ul>
+    <h3>種類の印</h3>
+    <ul class="legendKinds">${Object.keys(CHARM_KIND).map(k => `<li>${kindIcon(k)}<b>${CHARM_KIND[k]}</b><span>${KIND_INFO[k]}</span></li>`).join('')}</ul>
+    <h3>系統の紋と育て方</h3>
+    <ul class="legendKinds">
+      <li>${famCrest('hikari')}<b>系統</b><span>持っているお守りと同じ系統の品は、茶屋に並びやすくなります</span></li>
+      <li><span class="legendLv">Lv2</span><b>育てる</b><span>持っているお守りをもう一度買うと Lv が上がり、効き目が伸びます</span></li>
+      <li><span class="legendLv">所持</span><b>育たない</b><span>1つで効き目がそろうお守りです</span></li>
+    </ul>
+  </div>`;
+}
 // 育ち方: once=育たない(1つで完成) max=最大まで育った grow=まだ育つ
 const growState = (key, level) => CHARMS[key]?.max === 1 ? 'once' : CHARMS[key]?.max && level >= CHARMS[key].max ? 'max' : 'grow';
 const growNote = key => CHARMS[key]?.max === 1 ? '育たない' : CHARMS[key]?.max ? `Lv${CHARMS[key].max}まで` : '';
 const windOf = s => (s && HN.EVENTS[s.event]) || null;
 const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
 
-// ---------- 音(都節の音階) ----------
+// ---------- 効果音(都節の音階) ----------
 let AC = null, master = null;
 function audio() { if (AC) return AC; try { AC = new (window.AudioContext || window.webkitAudioContext)(); master = AC.createGain(); master.gain.value = 0.55; master.connect(AC.destination); } catch (e) { AC = null; } return AC; }
 function tone(f, d, type = 'triangle', v = 0.15, at = 0, slide = 0) {
@@ -114,16 +142,114 @@ const SE = {
   flip() { noise(0.05, 0.12, 4000, 0, 'highpass'); tone(600, 0.05, 'triangle', 0.04); },
   place() { noise(0.05, 0.2, 900, 0, 'bandpass'); tone(180, 0.06, 'sine', 0.12, 0, 0.6); },
 };
-let nextBeat = 0, beat = 0, mk = 4;
+// ---------- 曲: 箏・尺八・鼓。季節で音階と速さを変え、茶屋では静かにする ----------
+// 春夏は明るい陽音階、秋冬は物寂しい都節。曲は8分音符32個(4小節)を1節として、決めた旋律の型を組み合わせる
+const SCALES = { yo: [0, 2, 5, 7, 9], miyako: [0, 1, 5, 7, 8] };
+const SEASON_MUSIC = [ // 【季節ごとの曲】 春・夏・秋・冬
+  { scale: 'yo', root: 293.66, bpm: 74, flute: .45 },
+  { scale: 'yo', root: 329.63, bpm: 82, flute: .3 },
+  { scale: 'miyako', root: 293.66, bpm: 66, flute: .6 },
+  { scale: 'miyako', root: 261.63, bpm: 58, flute: .75 },
+];
+// 旋律の型(音階の何番目か。null は休み)
+const MOTIFS = [
+  [0, null, 2, null, 3, 2, null, null], [4, null, 3, 2, null, 1, 0, null], [2, 3, 4, null, 5, null, 4, null],
+  [5, null, 4, null, 2, null, 3, null], [0, 1, 2, null, 1, null, 0, null], [3, null, null, 2, 4, null, null, null],
+  [7, null, 5, 4, null, null, 2, null], [1, null, 2, null, 0, null, null, null],
+];
+const BASS_STEPS = [0, 0, -1, 1]; // 小節ごとの低い支え(音階の何番目か)
+let musicBus = null, mStep = 0, mNext = 0, mPhrase = [], mMode = '';
+const degFreq = (cfg, deg) => { const sc = SCALES[cfg.scale], n = sc.length, o = Math.floor(deg / n); return cfg.root * 2 ** (o + sc[((deg % n) + n) % n] / 12); };
+function musicOut() {
+  if (musicBus) return musicBus;
+  // 曲だけに薄い残響を掛ける(効果音には掛けない)
+  musicBus = AC.createGain(); musicBus.gain.value = 1.3; // 【曲の音量】効果音より控えめに
+  const wet = AC.createConvolver(), len = Math.floor(AC.sampleRate * 2.6), ir = AC.createBuffer(2, len, AC.sampleRate);
+  for (let ch = 0; ch < 2; ch++) { const d = ir.getChannelData(ch); for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 2.6); }
+  wet.buffer = ir; const wg = AC.createGain(); wg.gain.value = .32;
+  musicBus.connect(master); musicBus.connect(wet); wet.connect(wg); wg.connect(master);
+  return musicBus;
+}
+// 箏: はじいた瞬間が明るく、すぐ丸くなる
+function mKoto(f, at, v, d = 1.6) {
+  const t = AC.currentTime + at, out = musicOut();
+  for (const [mul, type, vol, dec] of [[1, 'triangle', 1, d], [2, 'sine', .35, d * .35], [3, 'sine', .12, d * .18]]) {
+    const o = AC.createOscillator(), g = AC.createGain();
+    o.type = type; o.frequency.setValueAtTime(f * mul * 1.004, t); o.frequency.exponentialRampToValueAtTime(f * mul, t + .05);
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v * vol, t + .003); g.gain.exponentialRampToValueAtTime(.0005, t + dec);
+    o.connect(g); g.connect(out); o.start(t); o.stop(t + dec + .05);
+  }
+}
+// 尺八: 息の音を混ぜ、少し下からすくい上げて、後半に揺らす
+function mFlute(f, at, d, v) {
+  const t = AC.currentTime + at, out = musicOut();
+  const o = AC.createOscillator(), g = AC.createGain(), lfo = AC.createOscillator(), lg = AC.createGain();
+  o.type = 'sine'; o.frequency.setValueAtTime(f * .965, t); o.frequency.exponentialRampToValueAtTime(f, t + .16);
+  lfo.frequency.value = 4.8; lg.gain.setValueAtTime(0, t); lg.gain.linearRampToValueAtTime(f * .011, t + d * .7);
+  lfo.connect(lg); lg.connect(o.frequency);
+  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + .22); g.gain.setValueAtTime(v * .9, t + d * .75); g.gain.linearRampToValueAtTime(.0001, t + d);
+  o.connect(g); g.connect(out); o.start(t); lfo.start(t); o.stop(t + d + .05); lfo.stop(t + d + .05);
+  const len = Math.floor(AC.sampleRate * d), b = AC.createBuffer(1, len, AC.sampleRate), ch = b.getChannelData(0);
+  for (let i = 0; i < len; i++) ch[i] = Math.random() * 2 - 1;
+  const n = AC.createBufferSource(), bf = AC.createBiquadFilter(), ng = AC.createGain();
+  n.buffer = b; bf.type = 'bandpass'; bf.frequency.value = f * 2; bf.Q.value = 6;
+  ng.gain.setValueAtTime(0, t); ng.gain.linearRampToValueAtTime(v * .5, t + .08); ng.gain.linearRampToValueAtTime(v * .12, t + .4); ng.gain.linearRampToValueAtTime(0, t + d);
+  n.connect(bf); bf.connect(ng); ng.connect(out); n.start(t);
+}
+// 鼓: ぽん、と低く鳴って落ちる
+function mDrum(at, v, f = 190) {
+  const t = AC.currentTime + at, out = musicOut(), o = AC.createOscillator(), g = AC.createGain();
+  o.type = 'sine'; o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(f * .55, t + .18);
+  g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.0005, t + .35);
+  o.connect(g); g.connect(out); o.start(t); o.stop(t + .4);
+}
+// 低い支え: 小節の頭で長く鳴らす
+function mDrone(f, at, d, v) {
+  const t = AC.currentTime + at, out = musicOut();
+  for (const mul of [1, 1.5]) {
+    const o = AC.createOscillator(), g = AC.createGain();
+    o.type = 'sine'; o.frequency.value = f * mul;
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v / mul, t + d * .3); g.gain.linearRampToValueAtTime(0, t + d);
+    o.connect(g); g.connect(out); o.start(t); o.stop(t + d + .05);
+  }
+}
+function newPhrase() {
+  const pick = () => MOTIFS[Math.floor(Math.random() * MOTIFS.length)];
+  const a = pick(), b = pick();
+  mPhrase = [a, b, a, Math.random() < .5 ? b : pick()]; // A B A (B か新しい型)
+}
+function musicMode() {
+  if (!st || $('ovc').classList.contains('titleBox')) return 'title';
+  return st.phase === 'shop' ? 'shop' : 'play';
+}
 function music() {
   if (!save.sound || document.hidden || !AC || AC.state !== 'running') return;
-  const spb = 60 / 72;
-  if (nextBeat < AC.currentTime) nextBeat = AC.currentTime + 0.1;
-  while (nextBeat < AC.currentTime + 0.4) {
-    const at = nextBeat - AC.currentTime;
-    if (beat % 2 === 0 || Math.random() < 0.3) { mk = Math.max(0, Math.min(8, mk + [-2, -1, 1, 2, 0][Math.floor(Math.random() * 5)])); koto(mk, at, 0.03); }
-    if (beat % 8 === 0) tone(73.4, 2.4, 'sine', 0.04, at);
-    beat++; nextBeat += spb / 2;
+  const mode = musicMode(), season = mode === 'title' ? 0 : Math.floor(((st?.month) || 0) / 3);
+  const cfg = SEASON_MUSIC[season], quiet = mode === 'shop';
+  if (mode + season !== mMode) { mMode = mode + season; mStep = 0; }
+  const step8 = 60 / (cfg.bpm * (quiet ? .8 : 1)) / 2;
+  if (mNext < AC.currentTime) mNext = AC.currentTime + .1;
+  while (mNext < AC.currentTime + .5) {
+    const at = mNext - AC.currentTime, i = mStep % 32, bar = Math.floor(i / 8), pos = i % 8;
+    if (i === 0) newPhrase();
+    const phraseNo = Math.floor(mStep / 32), motif = mPhrase[bar], deg = motif[pos];
+    // 低い支えと、箏の伴奏(小節ごとにゆっくり分散和音)
+    const base = BASS_STEPS[bar];
+    if (pos === 0) mDrone(degFreq(cfg, base - 5) / 2, at, step8 * 8.5, quiet ? .022 : .03);
+    if (!quiet && pos % 2 === 0) mKoto(degFreq(cfg, base - 5 + [0, 2, 4, 2][pos / 2]), at, .028, 1.2);
+    // 旋律: 3小節目は尺八に渡す(節によっては箏のまま)
+    const fluteBar = bar === 2 && (phraseNo % 2 === 1 || Math.random() < cfg.flute);
+    if (deg != null) {
+      if (fluteBar) {
+        let len = 1; while (pos + len < 8 && motif[pos + len] == null) len++;
+        mFlute(degFreq(cfg, deg + 5), at, step8 * len * 1.05, quiet ? .03 : .045);
+      } else if (!quiet || Math.random() < .55) mKoto(degFreq(cfg, deg), at, quiet ? .04 : .055);
+    }
+    // 鼓: 節の頭と3拍目のうらで
+    if (!quiet && (i === 0 || i === 20) && phraseNo % 2 === 0) mDrum(at, i === 0 ? .1 : .06, i === 0 ? 190 : 260);
+    // 茶屋: ときどき風鈴
+    if (quiet && pos === 4 && Math.random() < .25) mKoto(degFreq(cfg, 10 + Math.floor(Math.random() * 3)), at, .018, 2.4);
+    mStep++; mNext += step8;
   }
 }
 
@@ -1122,8 +1248,8 @@ function omamoriURL(key) {
   const cv = document.createElement('canvas'); cv.width = cv.height = 224;
   const c = cv.getContext('2d');
   c.translate(112, 118);
-  // 極は後光
-  if (rar === 3) {
+  // ★3・★4は後光
+  if (rar >= 3) {
     const g = c.createRadialGradient(0, 0, 20, 0, 0, 108); g.addColorStop(0, '#fff3c4'); g.addColorStop(.55, '#f6c95a88'); g.addColorStop(1, '#f6c95a00');
     c.fillStyle = g; c.beginPath(); c.arc(0, 0, 108, 0, 7); c.fill();
     c.strokeStyle = '#ffe29a99'; c.lineWidth = 3;
@@ -1141,12 +1267,12 @@ function omamoriURL(key) {
   c.restore();
   bag(); c.strokeStyle = rar >= 2 ? '#f3d27a' : '#e9d9b8'; c.lineWidth = rar >= 2 ? 6 : 4; c.stroke();
   // 口の結び紐
-  c.strokeStyle = rar === 3 ? '#ffd65a' : '#f4ead2'; c.lineWidth = 6; c.lineCap = 'round';
+  c.strokeStyle = rar >= 3 ? '#ffd65a' : '#f4ead2'; c.lineWidth = 6; c.lineCap = 'round';
   c.beginPath(); c.moveTo(-34, -66); c.quadraticCurveTo(0, -56, 34, -66); c.stroke();
   c.beginPath(); c.ellipse(-14, -86, 13, 9, -.5, 0, 7); c.stroke(); c.beginPath(); c.ellipse(14, -86, 13, 9, .5, 0, 7); c.stroke();
-  c.fillStyle = rar === 3 ? '#ffd65a' : '#f4ead2'; c.beginPath(); c.arc(0, -78, 7, 0, 7); c.fill();
+  c.fillStyle = rar >= 3 ? '#ffd65a' : '#f4ead2'; c.beginPath(); c.arc(0, -78, 7, 0, 7); c.fill();
   // 名札と印の字
-  c.fillStyle = '#fbf3df'; c.strokeStyle = rar === 3 ? '#c9952a' : '#8a6a4a'; c.lineWidth = 3;
+  c.fillStyle = '#fbf3df'; c.strokeStyle = rar >= 3 ? '#c9952a' : '#8a6a4a'; c.lineWidth = 3;
   c.beginPath(); c.roundRect(-30, -40, 60, 96, 6); c.fill(); c.stroke();
   c.fillStyle = '#2a1712'; c.font = '900 50px "Zen Old Mincho", serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
   c.fillText(C?.seal || C?.name?.[0] || '守', 0, -4);
@@ -1203,7 +1329,7 @@ function charmShowcase(key, showCharm = true) {
   const { foot = .95, contact = .5, tilt = 0, scale = 1, shadow = .38 } = DISPLAY_FITS[key] || {};
   return `<span class="charmShowcase" data-rest="${rest}"
     style="--display-foot:${foot};--display-contact:${contact};--display-tilt:${tilt}deg;--display-scale:${scale};--display-shadow:${shadow}">
-    <img class="charmSupport" src="art/room/tea-${rest}.webp" width="352" height="132" alt="">
+    <img class="charmSupport" src="art/room/tea-${rest}-r${rarOf(key)}.webp" width="352" height="132" alt="">
     ${showCharm ? charmArt(key, resting) : ''}
   </span>`;
 }
@@ -1236,6 +1362,7 @@ function showShop() {
   box.className = 'box shopBox';
   box.innerHTML = `<header class="teaWelcome">
       <div><h2>花守の茶屋</h2></div>
+      <button class="teaHelpBtn" id="bTeaHelp" type="button" aria-label="お守りの見かた" title="お守りの見かた">?</button>
     </header>
     <div class="teaLedger">
       <span>${st.cycle ? `${st.cycle + 1}巡目` : '次の対局'} <strong class="monthName">${MONTHS[st.month].name}</strong> <b>${fmt(HN.target(st))}文</b></span>
@@ -1261,7 +1388,12 @@ function showShop() {
       <button class="teaTool teaIconTool" id="bLan" type="button" title="提灯を足す">${uiIcon('lantern')}<small></small></button>
     </div>
     <div class="shopFoot"><button class="teaJourney" id="bNext" type="button">旅を続ける <span>${LORDS[st.month].name}</span>${uiIcon('arrow')}</button></div>
-    <dialog class="teaDetail" id="charmDetail" aria-labelledby="charmName"></dialog>`;
+    <dialog class="teaDetail" id="charmDetail" aria-labelledby="charmName"></dialog>
+    <dialog class="teaDetail teaHelp" id="teaHelp" aria-label="お守りの見かた"><article class="teaSheet"><button class="teaClose" type="button" aria-label="閉じる">×</button><h2>お守りの見かた</h2>${charmLegendHtml()}</article></dialog>`;
+  const help = $('teaHelp');
+  $('bTeaHelp').onclick = () => { SE.sel(); help.showModal(); };
+  help.querySelector('.teaClose').onclick = () => help.close();
+  help.addEventListener('click', e => { if (e.target === help) help.close(); });
 
   const detail = $('charmDetail'), shelf = $('shopL'), owned = $('owned'), notice = $('shopNotice');
   let opener, returnShelf, showingOwned = false, page = 0, kindFilter = 'all';
@@ -1332,14 +1464,14 @@ function showShop() {
       <button class="teaClose" type="button" aria-label="棚へ戻る" autofocus>×</button>
       <div class="teaPortrait">${charmShowcase(key)}</div>
       <div class="teaSheetCopy">
-        <span class="teaTileKind"><i class="rarBadge r${charm.rar || 1}">${rarName(key)}</i> ${kindIcon(charm.kind)}${CHARM_KIND[charm.kind]}${lvTag}</span>
+        <span class="teaTileKind"><i class="rarBadge r${charm.rar || 1}">${rarName(key)}</i> ${HN.RARITY[rarOf(key)]} · ${kindIcon(charm.kind)}${CHARM_KIND[charm.kind]}${lvTag}</span>
         ${charm.fam ? `<span class="famLine">${famCrest(charm.fam)}<b>${FAM_NAME[charm.fam] || ''}の系統</b><small>持っていると、同じ系統が茶屋に出やすい</small></span>` : ''}
         <h2 id="charmName">${charm.name}</h2>
         <dl class="teaEffect">
           <div><dt>${level > 1 ? 'Lv1の効き目' : '効き目'}</dt><dd>${charm.text}</dd></div>
           ${grow === 'once' ? '<div><dt>育てると</dt><dd>育たないお守り。1つで効き目がそろう</dd></div>'
             : grow === 'max' ? `<div><dt>育てると</dt><dd>Lv${level}で最大まで育った</dd></div>`
-            : charm.up ? `<div><dt>${level ? `Lv${level} → Lv${level + 1}` : '育てると'}</dt><dd>${charm.up}</dd></div>` : ''}
+            : charm.up ? `<div><dt>${level ? `Lv${level} → Lv${level + 1}` : '育てると'}</dt><dd>${charm.up}${HN.P.rarGrow[rarOf(key)] > 1 ? `<small class="growMul">${rarStars(rarOf(key))}なので、育てたときの伸びは ×${HN.P.rarGrow[rarOf(key)]}</small>` : ''}</dd></div>` : ''}
         </dl>
         <div class="teaCost"><span>${price == null ? (grow === 'once' ? '旅に迎え済み' : `Lv${level} 最大`) : `小判 <b>${fmt(price)}</b>`}</span><span>${price != null && !affordable ? `あと ${fmt(price - st.coins)}枚` : `手持ち ${fmt(st.coins)}枚`}</span></div>
         ${price == null ? '' : !level && st.charms.length >= HN.charmLimit(st) ? `<button class="teaConfirm" type="button" disabled>お守りは${HN.charmLimit(st)}つまで</button>`
@@ -1364,7 +1496,7 @@ function showShop() {
       refreshStock();
       detail.close();
       const receipt = newLevel === 1 ? `${charm.name}を迎えました。` : `${charm.name}が Lv${newLevel} に育ちました。`;
-      notice.innerHTML = `<i class="teaStamp" aria-hidden="true">${newLevel === 1 ? '受' : '育'}</i><span>${receipt}</span>`;
+      notice.innerHTML = `<i class="teaStamp" aria-hidden="true">${newLevel === 1 ? '迎' : '育'}</i><span>${receipt}</span>`;
     };
   }
 
@@ -1514,22 +1646,39 @@ function tutor() {
   persist();
 }
 
+// 遊び方: 初めての人が上から順に読めば遊べる順に並べる。3つ目は絵(data-card の札は描いて差し込む)
+const gCards = ids => ids.map(id => `<span class="gCard" data-card="${id}"></span>`).join('');
 const PLAY_GUIDE = [
-  ['札を合わせる', '手札を選び、金の縁が付いた場札を押すと取れます。山札をめくったときも、候補が複数なら場札を一枚選びます。同じ月の場札が3枚なら、どれを押してもまとめて取ります。'],
-  ['主の番', '主は手札を見せています。場札の赤い印は主が取れる札です。主が狙う役と進み具合は対局中の上段に出ます。'],
-  ['あがる・こいこい', '目標に届いたらあがれます。こいこいは次の役に賭けて基本倍率を上げます。主が先に役を作るか、次の役を作れなければ0文です。'],
-  ['花守の茶屋', '棚のお守りを選ぶと、効き目と値札を確かめられます。旅に迎えると小判を使います。手持ちのお守りは「旅のお守り」から育てられます。'],
-  ['旅支度と月のお題', '旅に出るたび、最初のお守りの候補が変わります。茶屋には選んだお守りと相性の良い品が並ぶことがあります。月のお題を達成して勝つと、小判が増えます。'],
-  ['旅の風', '旅に出るたび、16種の風のうち1つが吹きます。満月の宵・博打の夜・鳳凰の舞など、決まりが少し変わるので、どのお守りを集めるかも変わります。今の風は月の名前の下と茶屋に出ます。'],
-  ['お守りの珍しさ', 'お守りは101種。並・上・極の3段で、極ほど茶屋に並びにくい代わりに、決まりそのものを変える強い物があります。持っているお守りと同じ系統の品は、茶屋に並びやすくなります。'],
-  ['十二か月のあと', '十二月を越えると、お守りと小判を持ったまま次の巡へ進めます。目標は巡ごとに10倍。倍率をどこまで育てられるか挑めます。'],
+  ['目指すこと', '一月から十二月まで、月ごとに待つ主と勝負します。手札を出し切るまでに「目標の文」に届けば、その月は勝ちです。',
+    () => `<img class="gLord" src="art/lords/01.webp" alt="" width="64" height="64" onerror="this.remove()"><span class="gChip">目標 <b>2文</b></span><span class="gArrow">→</span><span class="gChip ok">勝ち</span>`],
+  ['札の取り方', '手札を1枚出し、同じ月の場札があれば2枚とも取ります。合う札がなければ、出した札は場に残ります。続けて山札が1枚めくられ、同じように合わせます。金色に光る手札は場札と合わせられるので、選んでから金の縁が付いた場札を押してください。札の月は「札一覧」で確かめられます。',
+    () => `<figure><span class="gTag">手札</span>${gCards([4])}</figure><span class="gArrow">＋</span><figure><span class="gTag">場札</span>${gCards([6])}</figure><span class="gArrow">→</span><span class="gChip">梅どうしで<br>2枚とも取る</span>`],
+  ['役で文を稼ぐ', '取った札で役がそろうと文が入り、役の一覧は「役」の項目に絵つきで並んでいます。その月の花の札（旬の札）は取るだけで1枚1文です。',
+    () => `${gCards([1, 5, 9])}<span class="gArrow">→</span><span class="gChip">赤短<br><b>5文</b></span>`],
+  ['あがる・こいこい', '役ができたら、あがるか、こいこいかを選びます。「あがる」は今の文で月を終え、「こいこい」は倍率を1上げて次の役を狙います。こいこいのあと、次の役ができないまま手札がなくなると0文です。目標に届いていないときは、こいこいしか選べません。',
+    () => `<span class="gBtn">あがる<small>今の文で終える</small></span><span class="gBtn koi">こいこい<small>×1 → ×2</small></span>`],
+  ['主のじゃまをする', '主は手札を見せていて、好きな役だけを狙います。狙う役と進み具合は上段に出ます。主がその役を作ると、その月は負けです。赤い印の場札は主が取れる札なので、先に取ってじゃましましょう。',
+    () => `<img class="gLord" src="art/lords/02.webp" alt="" width="64" height="64" onerror="this.remove()"><span class="gChip">鶯の主の狙い<br><b>赤短</b></span><span class="gArrow">→</span>${gCards([1])}<span class="gChip">先に取る</span>`],
+  ['文の計算', '最後の文は「役の文＋旬の札の文」に倍率を掛けたものです。倍率は1から始まり、こいこいのたびに上がります。お守りはこの文と倍率の両方を増やします。',
+    () => `<span class="gFormula">( 役 <b>5</b> ＋ 旬 <b>2</b> ) × 倍率 <b>3</b> ＝ <b class="big">21文</b></span>`],
+  ['勝ち・負け', '勝つと小判がもらえ、目標を大きく超えたときや月のお題を果たしたときは多くなります。負けたら提灯を1つ使って、同じ月をやり直します。提灯がなくなると旅は終わりです。',
+    () => `<span class="gChip ok">勝ち ${uiIcon('coin')}小判</span><span class="gChip ng">負け ${lanternIcon()}−1</span>`],
+  ['茶屋でお守りを買う', '勝つたびに茶屋へ寄り、小判でお守りや提灯を買えます。同じお守りを重ねて買うと効き目が伸びます。お守りは101種あり、星の数とお盆の色で珍しさが分かります。旅の初めには最初のお守りを1つ選べます。',
+    () => ['maneki', 'starlight'].map(key => `<figure><span class="gShow">${charmShowcase(key)}</span><span class="gTag"><i class="rarBadge r${rarOf(key)}">${rarName(key)}</i> ${CHARMS[key].name}</span></figure>`).join('')],
+  ['お守りの見かた', '茶屋の右上の「?」でも、同じ見かたを確かめられます。', () => charmLegendHtml()],
+  ['旅の風', '旅ごとに16種の風のうち1つが吹き、決まりが少し変わります。今の風は月の名前の下と茶屋に出ます。',
+    () => `${windArt('mangetsu')}<span class="gChip">満月の宵<br><small>光札の入った役があれば ×3</small></span>`],
+  ['十二か月のあと', '十二月を越えると、お守りと小判を持ったまま次の巡へ進めます。目標は巡ごとに10倍です。',
+    () => `<span class="gChip">十二月</span><span class="gArrow">→</span><span class="gChip">二巡目 一月<br><b>目標 ×10</b></span>`],
 ];
+const playGuideHtml = () => `<div class="guideBody playGuide">${PLAY_GUIDE.map(([title, info, art]) =>
+  `<article><b>${title}</b><p>${info}</p>${art ? `<div class="gArt">${art()}</div>` : ''}</article>`).join('')}</div>`;
 // 手引きの「旅の風」: 16種を絵つきで。今の旅の風には印
 const windGuideHtml = () => `<div class="guideBody windGallery">${HN.EVENT_ORDER.map(k => `<article class="windEntry${st?.event === k ? ' now' : ''}">${windArt(k)}<div><b>${HN.EVENTS[k].name}${st?.event === k ? ' <small class="kind">今回の風</small>' : ''}</b><p>${HN.EVENTS[k].text}</p></div></article>`).join('')}</div>`;
 function showGuide(back, tab = 'play', filter = 'all') {
   const cards = tab === 'charms' ? HN.CHARM_ORDER.filter(key => filter === 'all' || CHARMS[key].kind === filter).map(key => {
     const charm = CHARMS[key], owned = st?.charms.includes(key);
-    return [charm.name + (owned ? '（所持）' : ''), charm.text, [rarName(key), CHARM_KIND[charm.kind], FAM_NAME[charm.fam] && FAM_NAME[charm.fam] + 'の系統', growNote(key)].filter(Boolean).join(' · '), key];
+    return [charm.name + (owned ? '（所持）' : ''), charm.text, [rarName(key) + ' ' + HN.RARITY[rarOf(key)], CHARM_KIND[charm.kind], FAM_NAME[charm.fam] && FAM_NAME[charm.fam] + 'の系統', growNote(key)].filter(Boolean).join(' · '), key];
   }) : PLAY_GUIDE;
   const box = $('ovc');
   box.className = back === showHome ? 'box homeGuide' : 'box';
@@ -1537,8 +1686,11 @@ function showGuide(back, tab = 'play', filter = 'all') {
     ${[['play','遊び方'],['cards','札一覧'],['yaku','役'],['charms','お守り'],['winds','旅の風']].map(([id, label]) => `<button class="btn2" data-guide="${id}" aria-pressed="${id === tab}">${label}</button>`).join('')}
     </div>${tab === 'charms' ? `<div class="guideFilters">${Object.entries({ all: 'すべて', ...CHARM_KIND }).map(([id, label]) =>
       `<button class="btn2" data-filter="${id}" aria-pressed="${filter === id}">${id === 'all' ? '' : kindIcon(id)}${label}</button>`).join('')}</div>` : ''}</div>
-    ${tab === 'cards' ? '<div class="cardGallery" aria-label="月ごとの花札"></div>' : tab === 'yaku' ? yakuGuideHtml() : tab === 'winds' ? windGuideHtml() : `<div class="guideBody">${cards.map(([title, info, kind, key]) => `<article${key ? ' class="charmEntry"' : ''}>${key ? charmArt(key) : ''}<div><b>${title}</b>${kind ? ` <small class="kind">${kind}</small>` : ''}<p>${info}</p></div></article>`).join('')}</div>`}`;
+    ${tab === 'cards' ? '<div class="cardGallery" aria-label="月ごとの花札"></div>' : tab === 'yaku' ? yakuGuideHtml() : tab === 'winds' ? windGuideHtml() : tab === 'play' ? playGuideHtml() : `<div class="guideBody">${cards.map(([title, info, kind, key]) => `<article${key ? ' class="charmEntry"' : ''}>${key ? charmArt(key) : ''}<div><b>${title}</b>${kind ? ` <small class="kind">${kind}</small>` : ''}<p>${info}</p></div></article>`).join('')}</div>`}`;
   if (tab === 'yaku') fillYakuGuide(box);
+  if (tab === 'play') {
+    for (const slot of box.querySelectorAll('.gCard')) { const c = cardCanvas(+slot.dataset.card, 44, 70); c.style.width = '44px'; c.style.height = '70px'; c.setAttribute('aria-hidden', 'true'); slot.append(c); }
+  }
   if (tab === 'cards') {
     const gallery = box.querySelector('.cardGallery');
     MONTHS.forEach((month, i) => {
