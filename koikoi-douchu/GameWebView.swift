@@ -116,11 +116,22 @@ struct GameWebView: UIViewRepresentable {
           if (!\(reward)) return;
           // リワード広告: ブラウザのゲーム向けの adBreak と同じ順番で呼ぶ
           var pending = null;
+          // 計測: 視聴完了(rewarded)が届いたら、報酬を渡せたか(reward_granted)・渡せなかったか
+          // (reward_lost)を送る。ネイティブの reward_ad_completed と突き合わせてレポートで検知する。
+          var trackReward = function (ev, ctx, reason) {
+            var params = { context: String(ctx || '') }; if (reason) params.reason = reason;
+            post('track', { event: ev, params: params });
+          };
           window.__onRewardAdResult__ = function (context, result) {
-            var o = pending; pending = null; if (!o) return;
+            var o = pending; pending = null;
+            if (!o) { if (result === 'rewarded') trackReward('reward_lost', context, 'not_pending'); return; }
             window.__resumeAudio__();
             var ok = result === 'rewarded';
-            try { if (ok) o.adViewed && o.adViewed(); else o.adDismissed && result === 'dismissed' && o.adDismissed(); } catch (e) {}
+            if (ok) {
+              try { if (!o.adViewed) throw new Error('no adViewed'); o.adViewed(); trackReward('reward_granted', context); }
+              catch (e) { trackReward('reward_lost', context, 'error'); }
+            }
+            try { if (!ok) o.adDismissed && result === 'dismissed' && o.adDismissed(); } catch (e) {}
             try { o.afterAd && o.afterAd(); } catch (e) {}
             try { o.adBreakDone && o.adBreakDone({ breakStatus: ok ? 'viewed' : result === 'dismissed' ? 'dismissed' : 'notReady' }); } catch (e) {}
           };
@@ -258,7 +269,14 @@ struct GameWebView: UIViewRepresentable {
                       context.range(of: "^[A-Za-z0-9_]{1,40}$", options: .regularExpression) != nil else { return }
                 let webView = message.webView
                 DispatchQueue.main.async {
-                    RewardedAdController.shared.show { result in
+                    RewardedAdController.shared.show(onShowStart: {
+                        // 広告の表示が始まった合図。JS 側はここから先の「結果待ちの見張り」を止める。
+                        let js = "window.__onRewardAdShowing__ && window.__onRewardAdShowing__('\(context)')"
+                        webView?.evaluateJavaScript(js, completionHandler: nil)
+                    }) { result in
+                        // 広告SDKが視聴完了を返した回数。ゲーム側の reward_granted と突き合わせ、
+                        // 視聴完了したのに報酬が渡っていないことをレポートで検知する。
+                        if result == .rewarded { AppAnalytics.log("reward_ad_completed", parameters: ["context": context]) }
                         AppAnalytics.log("reward_ad_result", parameters: ["context": context, "result": result.rawValue])
                         let js = "window.__onRewardAdResult__ && window.__onRewardAdResult__('\(context)', '\(result.rawValue)')"
                         webView?.evaluateJavaScript(js, completionHandler: nil)
