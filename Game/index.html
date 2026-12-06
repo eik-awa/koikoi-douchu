@@ -7,7 +7,7 @@
 <meta name="description" content="十二の季節をめぐる花札の旅。役とお守りを組み合わせ、こいこいで高得点を狙おう。">
 <title>こいこい道中</title>
 <link rel="preload" href="art/fonts/zen-old-mincho-months-700.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="style.css?v=31">
+<link rel="stylesheet" href="style.css?v=37">
 </head>
 <body>
 <div id="room" data-season="winter" aria-hidden="true"></div>
@@ -25,8 +25,9 @@
     <div id="seasonTrail" role="progressbar" aria-label="十二か月の旅" aria-valuemin="1" aria-valuemax="12" aria-valuenow="1"></div>
   </header>
   <section class="lord" id="lord" aria-label="主の札">
-    <canvas class="face" id="lordFace" width="92" height="92" aria-hidden="true"></canvas>
-    <div class="li"><div class="ln"><span id="lordName"></span><span class="want" id="lordWant"></span></div>
+    <div class="quirkNote" id="lordQuirkNote" hidden></div>
+    <canvas class="face" id="lordFace" width="160" height="160" aria-hidden="true"></canvas>
+    <div class="li"><div class="ln"><span id="lordName"></span><button class="quirkTag" id="lordQuirk" type="button" aria-controls="lordQuirkNote" aria-expanded="false"></button><span class="want" id="lordWant"></span></div>
     <div class="lh"><div id="lordHand" aria-label="主の手札"></div><div id="lordCaps" class="lcaps" aria-label="主の取り札"></div></div></div>
   </section>
   <main class="table" aria-label="花札の盤面">
@@ -53,8 +54,8 @@
 </div>
 <div id="flyer" aria-hidden="true"></div>
 <canvas id="fx" aria-hidden="true"></canvas>
-<script src="game.js?v=12"></script>
-<script src="card-art.js?v=7"></script>
-<script src="app.js?v=33"></script>
+<script src="game.js?v=14"></script>
+<script src="card-art.js?v=9"></script>
+<script src="app.js?v=38"></script>
 </body>
 </html>

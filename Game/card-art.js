@@ -513,18 +513,28 @@ const HanaCardArt = (() => {
     fill(c, frame.light, 'M22 143.5L23.5 145L22 146.5L20.5 145Z M78 143.5L79.5 145L78 146.5L76.5 145Z');
   }
 
-  function drawLordFace(c, month, repaint) {
+  function drawLordFace(c, month, repaint, folder = 'lords') {
     c.save();
     c.clearRect(0, 0, 46, 46);
     const theme = THEMES[month];
     oval(c, 23, 23, 22.5, 22.5, theme[2]);
     c.beginPath(); c.arc(23, 23, 20, 0, Math.PI*2); c.clip();
     c.fillStyle = theme[0]; c.fillRect(0,0,46,46);
+    // 主の肖像(art/lords/NN.webp、鬼の難しさでは art/lords-oni)。まだ無い月は、その月の札の絵で代える
+    const portraitUrl = `art/${folder}/${String(month + 1).padStart(2, '0')}.webp?v=1`;
+    const portrait = loadImage(portraitUrl, repaint);
+    const portraitState = artwork.get(portraitUrl)?.status;
     const motif = LORDS[month].animal;
     const id = CARDS.find(card => card.tag === motif)?.id;
-    const illustration = id == null ? null : loadArtwork(id, repaint);
-    if (illustration) c.drawImage(illustration, 15, 5, 370, 370, 2, 2, 42, 42);
-    else at(c, -4, -15, .54, heroes[motif]);
+    if (portrait) {
+      const w = portrait.naturalWidth, h = portrait.naturalHeight; // 顔のあたり(上の中ほど)を丸く切り抜く
+      c.drawImage(portrait, w * .17, h * .1, w * .66, h * .66, 2, 2, 42, 42);
+    }
+    else if (portraitState === 'fallback') {
+      const illustration = id == null ? null : loadArtwork(id, repaint);
+      if (illustration) c.drawImage(illustration, 15, 5, 370, 370, 2, 2, 42, 42);
+      else at(c, -4, -15, .54, heroes[motif]);
+    }
     c.restore();
   }
 

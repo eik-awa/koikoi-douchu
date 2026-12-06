@@ -1,0 +1,103 @@
+{
+  "説明": "2026-12-05 に codex の画像生成へ振った絵。旅の風・難しさ・お守りの系統と種類・珍しさの台・鬼の主。取り込み先は各グループの dir",
+  "groups": {
+    "winds": {
+      "dir": "art/winds",
+      "alpha": false,
+      "size": "1536x1024",
+      "style": "One wide landscape illustration card for an original Japanese flower-card (hanafuda) travel game, 3:2. Painterly warm anime background art, soft light, rich but limited palette, a single clear focal motif in the center-left so it reads at 320 pixels wide, calm empty area on the right third for UI. Same world as colorful kimono anime with red lacquer and gold accents. No people in focus (tiny distant silhouettes at most), no readable text, no numbers, no logo, no border, no frame. Scene:",
+      "items": {
+        "mangetsu": "a huge golden full moon rising over a field of silver pampas grass at dusk, crane and phoenix silhouettes glowing faintly in the clouds",
+        "nagaame": "endless soft rain over a riverside lined with weeping willows, a lone red umbrella on a stone bridge, puddles reflecting lanterns",
+        "hanami": "a cherry blossom viewing party under full sakura, red-and-white curtains, a sake cup and lacquer boxes on a mat, petals drifting",
+        "ooichi": "a crowded night market street of a shrine town, rows of stalls with paper lanterns, shelves of charms and trinkets glittering",
+        "fukunokami": "a smiling lucky god's treasure sack spilling gold koban coins on a shrine altar, red torii behind, golden sparkles",
+        "tanabata": "the star festival: bamboo branches hung with red and blue paper wishes under a sparkling milky way",
+        "momiji": "a mountain path ablaze with red and orange maple leaves, a deer on a ridge, a letter tied to a maple branch",
+        "bakuchi": "a dim gambling room at night, lacquer dice cup and ivory dice on a tatami, flower cards scattered, a single dramatic lantern",
+        "shunran": "a whirling storm of petals from all four seasons swirling across a spring meadow, wind streaks of pink, green, red and white",
+        "chinpin": "a mysterious curio merchant's cart under a starry sky, strange glowing jeweled charms in glass cases",
+        "karugaru": "a light traveler's path: a small bundle on a stick, straw hat and sandals on a breezy hilltop road, clouds racing",
+        "futago": "twin moons, one gold and one silver, reflected in a still lake, two paired cranes flying between them",
+        "yudan": "a lord's empty throne cushion in a shrine hall, an abandoned folding fan and a half-drunk tea cup, the guardian dozing shadow",
+        "ochiba": "a narrow temple path deep in fallen leaves, a straw broom leaning on a stone lantern, golden ginkgo and red maple",
+        "houou": "a magnificent phoenix dancing in the sky above paulownia trees, trailing vermilion and gold flame-feathers",
+        "kenyaku": "a frugal traveler's tea stand: a worn coin purse, an abacus, a single cheap lantern and plain tea on a wooden bench"
+      }
+    },
+    "diff": {
+      "dir": "art/diff",
+      "alpha": true,
+      "size": "1024x1024",
+      "style": "One premium game difficulty emblem for an original Japanese flower-card game, a round lacquered shrine-plaque medallion with gold rim, three-quarter view, sculpted and glossy, silk tassel at the bottom. Fully transparent background (true alpha PNG), no shadow on floor. Centered with 10 percent margin. Clear at 48 pixels. No readable text, no numbers, no logo. Emblem:",
+      "items": {
+        "normal": "a gentle plum blossom on a pale cream and jade medallion, soft spring feeling, friendly",
+        "hard": "crossed red flower cards and a lit black lantern on a deep crimson medallion, intense and focused",
+        "oni": "a fierce red oni mask with golden horns and fangs on a black and gold medallion, purple flames around the rim, menacing but stylish"
+      }
+    },
+    "families": {
+      "dir": "art/families",
+      "alpha": true,
+      "size": "1024x1024",
+      "style": "One family crest icon (kamon-inspired) for an original Japanese flower-card game build family, a round gold-rimmed enamel badge with a bold simple central symbol, flat-front view, lacquer red, cream and gold palette with one accent color. Fully transparent background (true alpha PNG). Centered with 8 percent margin. Must read clearly at 28 pixels: thick shapes, few details. No readable text, no numbers. Symbol:",
+      "items": {
+        "hikari": "a crane and a glowing full moon (bright cards), accent gold",
+        "tan": "three hanging poetry ribbon slips, red, red and blue, accent crimson",
+        "tane": "a boar, a deer and a butterfly arranged in a triangle, accent green",
+        "kasu": "a little pile of plain leaves and petals, accent olive",
+        "cup": "a chrysanthemum sake cup, accent amber",
+        "koi": "a rising carp leaping a wave (daring, doubling), accent orange",
+        "coin": "a stack of oval gold koban coins, accent gold",
+        "lantern": "a red paper lantern, accent vermilion",
+        "lord": "a folding fan blocking a shadowy hand (the opponent lord), accent purple",
+        "season": "a circle split into four: blossom, leaf, maple, snowflake, accent teal",
+        "shun": "a single sprouting flower bud with a sparkle (in season), accent pink",
+        "month": "a calendar wheel of twelve petals, accent indigo",
+        "field": "a low wooden table with cards laid out, accent brown",
+        "take": "a hand scooping two cards at once with a fishing net, accent sky blue",
+        "tempo": "an hourglass with sun and moon, accent silver",
+        "dual": "two linked star charms, gold and silver, accent silver-gold",
+        "collect": "a woven basket overflowing with many small cards, accent tan",
+        "yaku": "a scroll tied with a red cord unrolling, accent crimson-gold"
+      }
+    },
+    "kinds": {
+      "dir": "art/kinds",
+      "alpha": true,
+      "size": "1024x1024",
+      "style": "One small UI category icon for an original Japanese flower-card game shop, glossy lacquer and gold, chunky simple shape on a transparent background (true alpha PNG), centered with 8 percent margin, readable at 24 pixels, no text, no numbers. Icon:",
+      "items": {
+        "take": "a red hand-fan sweeping a card toward you (taking cards)",
+        "points": "a gold coin-shaped token with a plus-shaped flower (adding points)",
+        "mult": "a gold crossed pair of sake cups forming an X shape, glowing (multiplier)",
+        "koi": "a leaping orange carp over a wave (koikoi daring)",
+        "coin": "a single gold koban coin with a tiny sparkle",
+        "rule": "a sacred rope knot with a white paper streamer (changing the rules)"
+      }
+    },
+    "rarity": {
+      "dir": "art/rarity",
+      "alpha": true,
+      "size": "1536x1024",
+      "style": "One display pedestal for showing a charm in a Japanese teahouse shop, seen from slightly above, wide low platform, empty on top (nothing standing on it), fully transparent background (true alpha PNG), centered, no text. Pedestal:",
+      "items": {
+        "r1": "a plain octagonal cedar wood stand with a simple indigo cloth mat, humble",
+        "r2": "a red lacquer stand with gold edge and a silk cushion embroidered with silver clouds, refined",
+        "r3": "a gold lacquer stand with phoenix carvings, a crimson brocade cushion, faint golden glow and sparkles rising, legendary"
+      }
+    },
+    "oniLords": {
+      "dir": "art/lords-oni",
+      "alpha": false,
+      "size": "1024x1024",
+      "ref": "art/lords/{key}.webp",
+      "style": "The attached image is a character portrait from our own original game. Redraw THE SAME character in the same art style, same framing (chest up, face centered, fits inside a circle crop), same kimono colors and hair, but as her fearsome 'oni difficulty' form: small elegant oni horns, glowing eyes, a confident dangerous smile, darker dusk background with purple and crimson flames mixed into her month's flower motif. Still cute and stylish, not gory. No text, no frame, no watermark. Month motif:",
+      "items": {
+        "01": "pine and crane", "02": "plum and warbler", "03": "cherry blossoms and curtain", "04": "wisteria and cuckoo",
+        "05": "iris and plank bridge", "06": "peony and butterflies", "07": "bush clover and boar", "08": "pampas grass and moon",
+        "09": "chrysanthemum and sake cup", "10": "maple and deer", "11": "willow, rain and swallow", "12": "paulownia and phoenix"
+      }
+    }
+  }
+}

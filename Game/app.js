@@ -7,7 +7,10 @@ const uiIcon = key => `<img class="uiInk" src="art/ui/${key}.webp" width="22" he
 // ---------- 保存 ----------
 const SAVE_KEY = 'hana_v1';
 function load() { try { return JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); } catch (e) { return null; } }
-const save = Object.assign({ sound: true, tut: 0, best: 0, bestMultiplier: 1, runs: 0, yaku: {}, run: null }, load() || {});
+const save = Object.assign({ sound: true, tut: 0, best: 0, bestMultiplier: 1, runs: 0, yaku: {}, run: null, diff: 'normal', bestBy: {}, clearBy: {} }, load() || {});
+if (!HN.DIFFS[save.diff]) save.diff = 'normal';
+const diffKey = s => (s && HN.DIFFS[s.diff] ? s.diff : 'normal');
+save.collection = Object.assign({ cards: {}, lords: {}, charms: {} }, save.collection);
 let st = null;
 
 // ---------- 広告と計測(アプリのときだけ。ブラウザでは ?fakeads=1 で試せる) ----------
@@ -19,7 +22,7 @@ const adsOn = () => FAKE_ADS || typeof window.adBreak === 'function';
 const track = (event, params) => { try { window.nativeApp?.track(event, params || {}); } catch (e) { /* 計測できなくても遊べる */ } };
 function trackOnce(event, params) { save.sent = save.sent || {}; if (save.sent[event]) return; save.sent[event] = 1; track(event, params); }
 const pad2 = n => String(n).padStart(2, '0');
-function retryAdsLeft() { const r = save.retryAds; return !r || r.day !== jstDay() ? RETRY_AD_LIMIT : Math.max(0, RETRY_AD_LIMIT - r.n); }
+function retryAdsLeft() { if (diffKey(st) !== 'normal') return 0; /* 難しい・鬼は測った率を保つため動画のやり直しなし */ const r = save.retryAds; return !r || r.day !== jstDay() ? RETRY_AD_LIMIT : Math.max(0, RETRY_AD_LIMIT - r.n); }
 function useRetryAd() { const d = jstDay(), r = save.retryAds; save.retryAds = { day: d, n: (r && r.day === d ? r.n : 0) + 1 }; }
 let lastRewardAt = 0;
 // 動画を見せる。onDone(true) = 最後まで見た
@@ -55,7 +58,19 @@ const fmt = number => {
   for (const [v, u] of units) if (n >= v) { const x = n / v; return (x >= 1000 ? Math.floor(x).toLocaleString('ja-JP') : x >= 100 ? x.toFixed(0) : x.toFixed(1)) + u; }
   return String(n);
 };
-const CHARM_KIND = { take: '札取り', points: '役・加点', mult: '掛け算', koi: 'こいこい', coin: '小判' };
+const CHARM_KIND = { take: '札取り', points: '役・加点', mult: '掛け算', koi: 'こいこい', coin: '小判', rule: '決まり' };
+// お守りの種類の印(art/kinds)と、系統の紋(art/families)。鬼の難しさでは主が鬼の姿(art/lords-oni)
+const kindIcon = kind => `<img class="kindIcon" src="art/kinds/${kind}.webp" width="18" height="18" alt="" onerror="this.remove()">`;
+const FAM_NAME = { hikari: '光', tan: '短冊', tane: 'タネ', kasu: 'カス', cup: '盃', koi: 'こいこい', coin: '小判', lantern: '提灯', lord: '主封じ',
+  season: '四季', shun: '旬', month: '月めぐり', field: '場札', take: '札取り', tempo: '手番', dual: '両取り', collect: '集め', yaku: '大役' };
+const famCrest = (fam, cls = 'famCrest') => fam ? `<img class="${cls}" src="art/families/${fam}.webp" width="24" height="24" alt="${FAM_NAME[fam] || ''}の系統" onerror="this.remove()">` : '';
+const lordImg = nn => `art/${st?.diff === 'oni' ? 'lords-oni' : 'lords'}/${nn}.webp?v=1`;
+const windArt = key => key ? `<img class="windArt" src="art/winds/${key}.webp" width="768" height="512" alt="" onerror="this.remove()">` : '';
+const rarName = key => HN.RARITY[CHARMS[key]?.rar || 1];
+// 育ち方: once=育たない(1つで完成) max=最大まで育った grow=まだ育つ
+const growState = (key, level) => CHARMS[key]?.max === 1 ? 'once' : CHARMS[key]?.max && level >= CHARMS[key].max ? 'max' : 'grow';
+const growNote = key => CHARMS[key]?.max === 1 ? '育たない' : CHARMS[key]?.max ? `Lv${CHARMS[key].max}まで` : '';
+const windOf = s => (s && HN.EVENTS[s.event]) || null;
 const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
 
 // ---------- 音(都節の音階) ----------
@@ -150,17 +165,18 @@ function cardEl(id) {
 }
 function renderLordFace(month) {
   const canvas = $('lordFace');
-  if (canvas.dataset.month === String(month)) return;
-  canvas.dataset.month = month;
+  const tag = `${month}-${st?.diff === 'oni' ? 'oni' : ''}`;
+  if (canvas.dataset.month === tag) return;
+  canvas.dataset.month = tag;
   const context = canvas.getContext('2d');
-  context.setTransform(2, 0, 0, 2, 0, 0);
+  context.setTransform(canvas.width / 46, 0, 0, canvas.height / 46, 0, 0);
   function repaint() {
-    if (canvas.dataset.month === String(month)) drawLordFace(context, month, repaint);
+    if (canvas.dataset.month === tag) drawLordFace(context, month, repaint, st?.diff === 'oni' ? 'lords-oni' : 'lords');
   }
   repaint();
 }
 function koban(c, x, y, s) { c.fillStyle = '#b07800'; c.beginPath(); c.ellipse(x, y + s * 0.06, s * 0.38, s * 0.5, 0, 0, 7); c.fill(); c.fillStyle = '#ffc21f'; c.beginPath(); c.ellipse(x, y, s * 0.38, s * 0.5, 0, 0, 7); c.fill(); c.strokeStyle = '#d99a00'; c.lineWidth = s * 0.06; for (let k = -1; k <= 1; k++) { c.beginPath(); c.moveTo(x - s * 0.2, y + k * s * 0.18); c.lineTo(x + s * 0.2, y + k * s * 0.18); c.stroke(); } }
-function lantern(c, x, y, s, on = true) { c.fillStyle = on ? '#d8383f' : '#5a4a40'; c.beginPath(); c.ellipse(x, y, s * 0.36, s * 0.42, 0, 0, 7); c.fill(); c.fillStyle = '#1a1410'; c.fillRect(x - s * 0.22, y - s * 0.5, s * 0.44, s * 0.1); c.fillRect(x - s * 0.22, y + s * 0.4, s * 0.44, s * 0.1); if (on) { c.fillStyle = '#ffd35a88'; c.beginPath(); c.ellipse(x, y, s * 0.18, s * 0.3, 0, 0, 7); c.fill(); } }
+function lantern(c, x, y, s, on = true) { c.fillStyle = on ? LANTERN_COLORS[lanternColor()].fill : '#5a4a40'; c.beginPath(); c.ellipse(x, y, s * 0.36, s * 0.42, 0, 0, 7); c.fill(); c.fillStyle = '#1a1410'; c.fillRect(x - s * 0.22, y - s * 0.5, s * 0.44, s * 0.1); c.fillRect(x - s * 0.22, y + s * 0.4, s * 0.44, s * 0.1); if (on) { c.fillStyle = '#ffd35a88'; c.beginPath(); c.ellipse(x, y, s * 0.18, s * 0.3, 0, 0, 7); c.fill(); } }
 function charmIcon(c, k, s) {
   c.save(); c.scale(s / 40, s / 40); c.lineCap = 'round'; c.lineJoin = 'round';
   switch (k) {
@@ -265,6 +281,14 @@ function animateFrom(first) {
     e.animate([{ transform: `translate(${f.left - l.left}px,${f.top - l.top}px) scale(${sx},${sy})`, transformOrigin: '0 0', zIndex: 10 }, { transform: 'none', transformOrigin: '0 0', zIndex: 10 }], { duration: 100, easing: 'cubic-bezier(.2,.8,.3,1)' });
   }
 }
+let quirkTimer;
+function showLordQuirk(open) {
+  clearTimeout(quirkTimer);
+  $('lordQuirkNote').hidden = !open;
+  $('lordQuirk').setAttribute('aria-expanded', open);
+  if (open) quirkTimer = setTimeout(() => showLordQuirk(false), 2000);
+}
+
 function render(S = st, anim = false) {
   const first = anim && !reduceMotion.matches ? rects() : null;
   const m = Math.min(11, S.month), M = MONTHS[m], L = LORDS[m];
@@ -282,15 +306,21 @@ function render(S = st, anim = false) {
   $('monNumber').textContent = String(m + 1).padStart(2, '0');
   $('monName').textContent = M.flower;
   $('goal').textContent = fmt(HN.target(S)) + '文';
-  const cycle = S.cycle ? `${S.cycle + 1}巡 · ` : '';
-  $('monSub').textContent = `${cycle}旬 +${HN.seasonalValue(S)}`;
+  const cycle = (diffKey(S) !== 'normal' ? `${HN.DIFFS[diffKey(S)].name} · ` : '') + (windOf(S) ? `${windOf(S).name} · ` : '') + (S.cycle ? `${S.cycle + 1}巡 · ` : '');
+  $('monSub').textContent = windOf(S) ? cycle.replace(/ · $/, '') : `${cycle}旬 +${HN.seasonalValue(S)}`;
   $('monSub').title = `${cycle}旬の札で ${HN.seasonalValue(S)}文加点`;
-  $('lanterns').innerHTML = uiIcon('lantern') + fmt(S.lanterns);
+  $('lanterns').innerHTML = lanternIcon() + fmt(S.lanterns);
   $('lanterns').setAttribute('aria-label', `提灯 ${fmt(S.lanterns)}`);
   $('coins').innerHTML = uiIcon('coin') + fmt(S.coins);
   $('coins').setAttribute('aria-label', `小判 ${fmt(S.coins)}`);
   // 主
   $('lordName').textContent = L.name;
+  const quirkNote = $('lordQuirkNote');
+  if (quirkNote.textContent !== L.quirk.label) {
+    showLordQuirk(false);
+    quirkNote.textContent = L.quirk.label;
+    $('lordQuirk').textContent = L.quirk.label.split(':')[0];
+  }
   const lp = HN.progress(S.ocaps, []); const want = [];
   for (const yk of L.yaku) { const p = lp.find((q) => q.key === yk); if (!p) continue; want.push(`<i class="${p.need - p.have <= 1 ? 'hot' : ''}">${p.name} ${Math.min(p.have, p.need)}/${p.need}</i>`); }
   $('lordWant').innerHTML = want.join('');
@@ -322,8 +352,8 @@ function render(S = st, anim = false) {
     caps.appendChild(g);
   }
   // 役の道のり
-  const pr = HN.progress(S.caps, S.charms).filter((p) => p.have > 0).sort((a, b) => (b.have / b.need) - (a.have / a.need));
-  const ys = HN.yakuOf(S.caps, S.charms);
+  const pr = HN.progress(S.caps, HN.rulesOf(S)).filter((p) => p.have > 0).sort((a, b) => (b.have / b.need) - (a.have / a.need));
+  const ys = HN.yakuOf(S.caps, HN.rulesOf(S));
   const ykKey = pr.slice(0, 4).map(p => p.key + p.have + p.need).join() + (pr.length ? '' : 'none');
   if ($('yk').dataset.k !== ykKey) {
     $('yk').dataset.k = ykKey;
@@ -532,7 +562,7 @@ async function playCard(i, handChoice) {
   const id = st.hand[i], options = HN.takeOptions(st, id);
   if (options.length > 1 && !options.some(([card]) => card === handChoice)) return;
   busy = true; sel = -1; say('');
-  const before = HN.yakuOf(st.caps, st.lv || st.charms);
+  const before = HN.yakuOf(st.caps, HN.rulesOf(st));
   const scoreBefore = HN.score(st, before).bank;
   const preview = HN.preview(st, i, { hand: handChoice });
   if (preview.newYaku) for (const y of changedYaku(preview.ys, before)) warmYakuArt(y.key);
@@ -551,6 +581,11 @@ async function playCard(i, handChoice) {
     await throwCard(top, HN.takeOf(s1, top, s1.field, deckChoice), $('scoreNow'), 'you');
   }
   const ev = HN.play(st, i, [], { hand: handChoice, deck: deckChoice });
+  for (const id of takenIds(ev)) save.collection.cards[id] = true;
+  for (const { key } of st.lastYaku) {
+    if (!before.some(y => y.key === key)) save.yaku[key] = (save.yaku[key] || 0) + 1;
+  }
+  if (st.lastYaku.length) rememberMultiplier(HN.score(st).mult);
   render(st, true); afterTake(ev.filter(e => e.src === 'deck'));
   if (!wishWasDone && HN.moonWish(st)?.done) {
     burstAt($('moonWish'), '#ffe2a0', 10);
@@ -603,6 +638,7 @@ async function oppTurn() {
   persist();
   const ly = ev.find(e => e.k === 'lordYaku');
   if (ly) await yakuCutIn(ly.ys, 'opp', 0, takenIds(ev));
+  if (ev.some(e => e.k === 'kekkai')) { banner('結界の注連縄', '主の役を一度だけ見逃させた'); SE.koi(); if (!reduceMotion.matches) await wait(900); }
   busy = false;
   afterPhase(ev);
 }
@@ -821,7 +857,7 @@ const yakuThumb = key => `<img class="yakuThumb" src="${yakuArt(key)}" alt="" wi
 // 進み具合の札をタップ: 必要な札と、それが今どこにあるか
 function yakuSheet(key) {
   const info = YAKU_INFO[key]; if (!info || !st) return;
-  const p = HN.progress(st.caps, st.lv || st.charms).find(q => q.key === key);
+  const p = HN.progress(st.caps, HN.rulesOf(st)).find(q => q.key === key);
   const where = id => st.caps.includes(id) ? ['got', '取った'] : st.field.includes(id) ? ['field', '場'] : st.hand.includes(id) ? ['hand', '手札'] : st.ocaps.includes(id) ? ['lord', '主が取った'] : st.opp.includes(id) ? ['lordhand', '主の手札'] : ['deck', '山'];
   const ids = info.ids();
   const box = $('ovc'); box.className = 'box yakuBox';
@@ -869,6 +905,52 @@ function setOverlay(open) {
   }
 }
 
+// ---------- 月の始めに主が顔を見せる ----------
+// 肖像・一言・狙う役(札の絵)だけ。文字は1行。どこを押しても始まる。
+const LORD_SAY = [
+  '光る札を三枚。それだけあれば十分です',
+  '赤い短冊、ひとつも渡しませんよ',
+  '桜の下で一杯。ご一緒にいかが？',
+  '生き物の札は、ぜんぶわたしのもの',
+  '短冊を五枚。橋を渡るように、こつこつと',
+  '猪と鹿と蝶。ひらりと揃えてみせます',
+  '力くらべだ！ 猪も鹿も、まとめていただく！',
+  '月を見上げて一杯……光もいただきましょう',
+  '盃はひとつ。花も月も、わたしが飲み干します',
+  '振り向いたときには、もう揃っていますよ',
+  '雨の札は、何にでもなる。お気をつけて',
+  'よくぞここまで。すべての役で、お相手します',
+];
+function lordEntrance(month, done) {
+  const m = Math.min(11, month), L = LORDS[m], box = $('ovc');
+  rememberLord();
+  const nn = String(m + 1).padStart(2, '0');
+  box.className = 'box lordIntro';
+  box.innerHTML = `<figure class="introPortrait"><img src="${lordImg(nn)}" alt="${L.name}" onerror="this.parentElement.classList.add('noimg')"></figure>
+    <p class="introMonth">${MONTHS[m].name}${st.cycle ? `・${st.cycle + 1}巡` : ''}</p>
+    <h2>${L.name}</h2>
+    <p class="introSay">「${LORD_SAY[m]}」</p>
+    <section class="introRule"><p class="introRuleHead">主があがれるのは、この役だけ</p><div class="introWants"></div><p class="introRuleNote">先に取ってじゃますれば、主はあがれない</p></section>
+    ${L.quirk ? `<p class="introQuirk">${L.quirk.label}</p>` : ''}
+    <button class="btn" id="bDuel" type="button">勝負する</button>`;
+  const wants = box.querySelector('.introWants');
+  const keys = L.yaku.length > 4 ? null : L.yaku;
+  if (!keys) { wants.innerHTML = '<p class="introAll"><b>どの役でも</b>あがれる</p>'; box.querySelector('.introRuleHead').textContent = '最後の主は手ごわい'; box.querySelector('.introRuleNote').textContent = 'すべての役が主の狙い'; }
+  else for (const k of keys) {
+    const info = YAKU_INFO[k], ids = info.ids(), many = ids.length > 3;
+    const item = document.createElement('div'); item.className = 'introWant';
+    item.append(miniRow(many ? ids.slice(0, 3) : ids, 26));
+    item.insertAdjacentHTML('beforeend', `<small>${info.name}${many ? '…' : ''}</small>`);
+    wants.append(item);
+  }
+  let closed = false;
+  const go = () => { if (closed) return; closed = true; SE.sel(); setOverlay(false); done?.(); };
+  $('bDuel').onclick = go;
+  box.querySelector('.introPortrait').onclick = go;
+  SE.shun();
+  setOverlay(true);
+}
+
 // 数字を数え上げる(大きいほど速く、最後に止める)
 function countUp(el, to, ms = 700, prefix = '', suffix = '') {
   if (!el) return;
@@ -887,13 +969,13 @@ function countUp(el, to, ms = 700, prefix = '', suffix = '') {
 // ---------- 役ができた ----------
 function scoreLines(s) {
   return `<div class="scoreLines"><div><span>こいこいの基本倍率</span><b>×${fmt(s.base)}</b></div>
-    ${s.factors.map(({ key, value }) => `<div class="factor"><span>${CHARMS[key].name}</span><b>×${fmt(value)}</b></div>`).join('')}
-    <div><span>役と旬の点 × 合計倍率${s.extra ? ' ＋ 招き猫' : ''}</span><b>${fmt(s.points)} × ${fmt(s.mult)}${s.extra ? ' + ' + s.extra : ''}</b></div></div>`;
+    ${(s.adds || []).map(({ key, name, value }) => `<div class="factor add"><span>${name || CHARMS[key]?.name}</span><b>+${fmt(value)}文</b></div>`).join('')}
+    ${s.factors.map(({ key, name, value }) => `<div class="factor"><span>${name || CHARMS[key]?.name}</span><b>×${fmt(value)}</b></div>`).join('')}
+    <div><span>役・旬・お守りの点 × 合計倍率${s.extra ? ' ＋ 招き猫' : ''}</span><b>${fmt(s.points)} × ${fmt(s.mult)}${s.extra ? ' + ' + s.extra : ''}</b></div></div>`;
 }
 function showDecide() {
   const ys = st.lastYaku, score = HN.score(st, ys), next = HN.score(st, ys, true);
   const nowBank = score.bank, tg = HN.target(st), canKoi = st.hand.length > 0, enough = nowBank >= tg;
-  for (const y of ys) save.yaku[y.key] = Math.max(save.yaku[y.key] || 0, 1);
   $('ovc').className = 'box decideBox';
   const names = ys.slice(0,3).map(y => y.name).join('・');
   $('ovc').innerHTML = `<h2>役ができた！</h2><p class="yakuNames">${names}${ys.length > 3 ? ` <small>ほか${ys.length - 3}役</small>` : ''}</p>
@@ -911,12 +993,19 @@ function showDecide() {
   for (const sec of $('ovc').querySelectorAll('.yakuList [data-key]')) sec.append(miniRow(yakuCardsIn(sec.dataset.key, st.caps).slice(0, 10), 26));
   setOverlay(true);
   $('bAgari').onclick = () => { setOverlay(false); const ev = HN.decide(st, false); persist(); afterPhase(ev); };
-  if ($('bKoi')) $('bKoi').onclick = async () => { setOverlay(false); HN.decide(st, true); SE.koi(); banner('こいこい！', `倍率 ×${fmt(HN.score(st).mult)}`); persist(); render(); await oppTurn(); };
+  if ($('bKoi')) $('bKoi').onclick = async () => { setOverlay(false); HN.decide(st, true); rememberMultiplier(HN.score(st).mult); SE.koi(); banner('こいこい！', `倍率 ×${fmt(HN.score(st).mult)}`); persist(); render(); await oppTurn(); };
 }
 
 // ---------- 月の終わり ----------
 function showMonthResult(ev = []) {
   const won = st.won, M = MONTHS[st.month], L = LORDS[st.month], tg = HN.target(st);
+  if (st.recordedDeal !== st.deals) {
+    st.recordedDeal = st.deals;
+    if (st.finalScore) rememberMultiplier(st.finalScore.mult);
+    save.bestScore = Math.max(save.bestScore || 0, st.bank);
+    if (won && st.koi) save.koiWins = (save.koiWins || 0) + 1;
+    persist();
+  }
   const times = won ? st.bank / tg : 0;
   const surge = times >= 10, wish = won ? HN.moonWish(st) : null;
   const record = won && (st.finalScore?.mult || 1) > (save.bestShown || 1);
@@ -929,7 +1018,7 @@ function showMonthResult(ev = []) {
     const earn = won ? HN.coinReward(st) : 0, adKey = `${st.cycle || 0}-${st.month}`;
     if (!st.tracked) {
       st.tracked = 1;
-      track('month_end', { month: st.month + 1, cycle: st.cycle || 0, result: won ? 'win' : st.lost === 'lord' ? 'lord' : 'short', koi: st.koi ? 1 : 0 });
+      track('month_end', { diff: diffKey(st), month: st.month + 1, cycle: st.cycle || 0, result: won ? 'win' : st.lost === 'lord' ? 'lord' : 'short', koi: st.koi ? 1 : 0 });
       // どこまで届いたか(はじめて勝った月・巡)と、1巡目のどの月で負けるか
       const cyc = st.cycle || 0;
       if (won && cyc === 0) trackOnce('best_m' + pad2(st.month + 1));
@@ -940,7 +1029,6 @@ function showMonthResult(ev = []) {
     }
     let h;
     if (won) {
-      save.bestMultiplier = Math.max(save.bestMultiplier, st.finalScore?.mult || st.mult || 1);
       if (record) save.bestShown = st.finalScore.mult;
       persist();
       const factors = (st.finalScore?.factors || []).filter(({ key }) => Object.hasOwn(CHARMS, key));
@@ -953,13 +1041,17 @@ function showMonthResult(ev = []) {
         ${wish?.done ? `<div class="wishClear"><span>お題達成 · ${wish.label}</span><b>${uiIcon('coin')}+${wish.coins}</b></div>` : ''}
         <button class="btn gold" id="bGo">${st.month >= 11 ? '十二月を越える' : '茶屋へ'}</button>${st.finalScore ? `<details class="breakdown"><summary>点のうちわけ</summary>${scoreLines(st.finalScore)}</details>` : ''}`;
     } else {
-      const left = st.lanterns - 1;
+      const cost = HN.lanternCost(st), left = st.lanterns - cost;
       const why = st.lost === 'lord' ? `${L.name}が「${(st.oyaku || []).map((y) => y.name).join('・')}」を作った${st.koi ? '(こいこいの途中)' : ''}` : `目標 ${tg}文に ${tg - st.bank}文 足りなかった`;
       h = `<h2>${st.lost === 'lord' ? '主に先を越された' : '届かなかった'}</h2><p>${why}</p>${st.lost === 'lord' ? `<div class="cards" id="oy"></div>` : ''}
         <div class="lan" id="lanRow"></div>
+        ${cost === 0 ? '<p class="lanNote">身代わり人形が提灯を守った</p>' : cost > 1 ? '<p class="lanNote">博打の夜: 提灯を2つ失う</p>' : ''}
         ${adsOn() && retryAdsLeft() > 0 ? `<button class="btn gold" id="bAdRetry">動画を見て やり直す<small>提灯は減らない · 今日あと${retryAdsLeft()}回</small></button>` : ''}
-        <button class="btn${adsOn() && retryAdsLeft() > 0 ? '2' : ''}" id="bGo">${left > 0 ? `提灯をひとつ使って やり直す` : '旅のおわり'}</button>`;
+        <button class="btn${adsOn() && retryAdsLeft() > 0 ? '2' : ''}" id="bGo">${left > 0 ? (cost === 0 ? 'もう一度 挑む' : cost > 1 ? '提灯を2つ使って やり直す' : '提灯をひとつ使って やり直す') : '旅のおわり'}</button>`;
     }
+    // 主の肖像(まだ絵の無い月は出さない)
+    const portrait = `<figure class="lordPortrait${won ? ' beaten' : ' winner'}"><img src="${lordImg(String(st.month + 1).padStart(2, '0'))}" alt="${L.name}" onerror="this.parentElement.remove()"><figcaption>${L.name}</figcaption></figure>`;
+    h = portrait + h + collectionProgress();
     $('ovc').className = 'box resultBox' + (won ? ' won' : '') + (surge ? ' surge' : '');
     $('ovc').innerHTML = h; setOverlay(true);
     if (won) {
@@ -984,7 +1076,7 @@ function showMonthResult(ev = []) {
         $('oy').appendChild(item);
       }
     }
-    if ($('lanRow')) for (let k = 0; k < P.lanterns; k++) $('lanRow').appendChild(iconCanvas(26, 26, (c) => lantern(c, 13, 13, 24, k < st.lanterns - 1)));
+    if ($('lanRow')) for (let k = 0; k < Math.max(HN.diffOf(st).lanterns, st.lanterns); k++) $('lanRow').appendChild(iconCanvas(26, 26, (c) => lantern(c, 13, 13, 24, k < st.lanterns - HN.lanternCost(st))));
     if ($('bAdCoin')) $('bAdCoin').onclick = e => {
       const b = e.currentTarget; b.disabled = true; b.textContent = '動画を読み込み中…';
       watchAd('coin_double', ok => {
@@ -1003,18 +1095,68 @@ function showMonthResult(ev = []) {
     };
     $('bGo').onclick = () => {
       setOverlay(false);
+      applyCollectionRewards();
       const r = HN.afterMonth(st);
       if (r === 'retry') delete st.tracked;
       if (r === 'shop') { SE.coin(); maybeInterstitial(showShop); }
       else if (r === 'retry') { sel = -1; render(); banner(MONTHS[st.month].name, 'もう一度'); persist(); }
-      else if (r === 'clear') showCycleClear();
+      else if (r === 'clear') { if (!st.cycle && !save.endingSeen) showEnding(showCycleClear); else showCycleClear(); }
       else endRun(false);
     };
   }, 300);
 }
 
 // ---------- 茶屋 ----------
-const charmArt = (key, resting = false) => `<img class="charmArt" src="art/effects/${resting ? 'resting' : 'cutouts'}/${key}.webp" alt="" width="224" height="224" loading="lazy">`;
+// 絵のあるお守り(art/effects/cutouts/<key>.webp)。無い物は系統の色の守り袋を描く
+const ART_KEYS = new Set(HN.CHARM_ORDER);
+const charmArt = (key, resting = false) => ART_KEYS.has(key)
+  ? `<img class="charmArt" src="art/effects/${resting ? 'resting' : 'cutouts'}/${key}.webp" alt="" width="224" height="224" loading="lazy">`
+  : `<img class="charmArt" src="${omamoriURL(key)}" alt="" width="224" height="224">`;
+// 系統の色
+const FAM_COL = { hikari: '#c79a2e', tan: '#b8352f', tane: '#4f7a3a', kasu: '#8a6a3a', cup: '#9a3a5a', koi: '#33589a', season: '#d0607e', shun: '#d9803e', dual: '#5a4a9a',
+  coin: '#c08a14', lantern: '#c4442a', field: '#3f7a68', lord: '#3b3a4c', tempo: '#2a7896', collect: '#6a4a8a', month: '#7a5a3a', yaku: '#a0522d', take: '#56687a' };
+const omamoriCache = {};
+function omamoriURL(key) {
+  if (omamoriCache[key]) return omamoriCache[key];
+  const C = CHARMS[key], col = FAM_COL[C?.fam] || '#66523e', rar = C?.rar || 1;
+  const cv = document.createElement('canvas'); cv.width = cv.height = 224;
+  const c = cv.getContext('2d');
+  c.translate(112, 118);
+  // 極は後光
+  if (rar === 3) {
+    const g = c.createRadialGradient(0, 0, 20, 0, 0, 108); g.addColorStop(0, '#fff3c4'); g.addColorStop(.55, '#f6c95a88'); g.addColorStop(1, '#f6c95a00');
+    c.fillStyle = g; c.beginPath(); c.arc(0, 0, 108, 0, 7); c.fill();
+    c.strokeStyle = '#ffe29a99'; c.lineWidth = 3;
+    for (let a = 0; a < 16; a++) { const t = a * Math.PI / 8; c.beginPath(); c.moveTo(Math.cos(t) * 70, Math.sin(t) * 70); c.lineTo(Math.cos(t) * 104, Math.sin(t) * 104); c.stroke(); }
+  }
+  // 影
+  c.fillStyle = '#00000033'; c.beginPath(); c.ellipse(4, 88, 56, 9, 0, 0, 7); c.fill();
+  // 袋
+  const bag = () => { c.beginPath(); c.moveTo(-50, -54); c.quadraticCurveTo(-50, -70, -34, -72); c.lineTo(34, -72); c.quadraticCurveTo(50, -70, 50, -54); c.lineTo(52, 72); c.quadraticCurveTo(52, 84, 40, 84); c.lineTo(-40, 84); c.quadraticCurveTo(-52, 84, -52, 72); c.closePath(); };
+  const body = c.createLinearGradient(-52, 0, 52, 0); body.addColorStop(0, col); body.addColorStop(.5, shade(col, 28)); body.addColorStop(1, shade(col, -22));
+  bag(); c.fillStyle = body; c.fill();
+  // 錦の模様
+  c.save(); bag(); c.clip(); c.strokeStyle = '#ffffff22'; c.lineWidth = 2;
+  for (let y = -80; y < 90; y += 14) for (let x = -60; x < 60; x += 14) { c.beginPath(); c.moveTo(x, y + 7); c.lineTo(x + 7, y); c.lineTo(x + 14, y + 7); c.lineTo(x + 7, y + 14); c.closePath(); c.stroke(); }
+  c.restore();
+  bag(); c.strokeStyle = rar >= 2 ? '#f3d27a' : '#e9d9b8'; c.lineWidth = rar >= 2 ? 6 : 4; c.stroke();
+  // 口の結び紐
+  c.strokeStyle = rar === 3 ? '#ffd65a' : '#f4ead2'; c.lineWidth = 6; c.lineCap = 'round';
+  c.beginPath(); c.moveTo(-34, -66); c.quadraticCurveTo(0, -56, 34, -66); c.stroke();
+  c.beginPath(); c.ellipse(-14, -86, 13, 9, -.5, 0, 7); c.stroke(); c.beginPath(); c.ellipse(14, -86, 13, 9, .5, 0, 7); c.stroke();
+  c.fillStyle = rar === 3 ? '#ffd65a' : '#f4ead2'; c.beginPath(); c.arc(0, -78, 7, 0, 7); c.fill();
+  // 名札と印の字
+  c.fillStyle = '#fbf3df'; c.strokeStyle = rar === 3 ? '#c9952a' : '#8a6a4a'; c.lineWidth = 3;
+  c.beginPath(); c.roundRect(-30, -40, 60, 96, 6); c.fill(); c.stroke();
+  c.fillStyle = '#2a1712'; c.font = '900 50px "Zen Old Mincho", serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
+  c.fillText(C?.seal || C?.name?.[0] || '守', 0, -4);
+  c.fillStyle = col; c.beginPath(); c.arc(0, 38, 7, 0, 7); c.fill();
+  return (omamoriCache[key] = cv.toDataURL('image/png'));
+}
+function shade(hex, amt) {
+  const n = parseInt(hex.slice(1), 16), f = v => Math.max(0, Math.min(255, v + amt));
+  return `rgb(${f(n >> 16)},${f((n >> 8) & 255)},${f(n & 255)})`;
+}
 function charmDisplay(root, key) {
   root.querySelector('.charmArt').addEventListener('error', event => {
     const fallback = iconCanvas(96, 96, c => charmIcon(c, key, 96));
@@ -1071,13 +1213,20 @@ function shelfCharm(key) {
   tile.type = 'button';
   tile.className = 'teaTile';
   tile.dataset.charm = key;
+  const grow = growState(key, level), owned = level > 0;
   tile.dataset.affordable = price == null || st.coins >= price;
+  if (owned && grow !== 'grow') tile.dataset.done = grow;
   tile.setAttribute('aria-haspopup', 'dialog');
-  tile.setAttribute('aria-label', [charm.name, level && `Lv${level}`, price == null ? '育成済み' : `小判 ${fmt(price)}枚`].filter(Boolean).join('、'));
+  tile.setAttribute('aria-label', [charm.name, owned && grow === 'once' ? '持っている、育たない' : owned && grow === 'max' ? `Lv${level}、最大` : level && `Lv${level}`,
+    price == null ? '' : `小判 ${fmt(price)}枚`, price != null && st.coins < price && `あと${fmt(price - st.coins)}枚で買える`].filter(Boolean).join('、'));
   tile.title = charm.name;
-  tile.innerHTML = `${charmShowcase(key)}
-    <span class="teaPrice">${level ? `<small>Lv${level}</small>` : ''}
-    ${price == null ? '<b>✓</b>' : uiIcon('coin') + `<b>${fmt(price)}</b>`}</span>`;
+  const full = !owned && price != null && st.charms.length >= HN.charmLimit(st);
+  const short = price != null && st.coins < price ? price - st.coins : 0;
+  if (full) tile.dataset.affordable = 'false';
+  tile.innerHTML = `${charmShowcase(key)}<span class="rarBadge r${charm.rar || 1}">${rarName(key)}</span>${famCrest(charm.fam, 'famCrest tileCrest')}
+    <span class="teaPrice">${owned && grow === 'once' ? '<b>所持</b>' : owned && grow === 'max' ? `<small>Lv${level}</small><b>最大</b>`
+      : `${level ? `<small>Lv${level}</small>` : ''}${uiIcon('coin')}<b>${fmt(price)}</b>`}</span>
+    ${full ? '<span class="teaShort">上限</span>' : short ? `<span class="teaShort">あと${fmt(short)}</span>` : ''}`;
   charmDisplay(tile, key);
   return tile;
 }
@@ -1092,17 +1241,19 @@ function showShop() {
       <span>${st.cycle ? `${st.cycle + 1}巡目` : '次の対局'} <strong class="monthName">${MONTHS[st.month].name}</strong> <b>${fmt(HN.target(st))}文</b></span>
       <div class="purse"><span id="purseCoin"></span><span id="purseLan"></span></div>
     </div>
+    ${windOf(st) ? `<div class="windStrip">${windArt(st.event)}<b>${windOf(st).name}</b><span>${windOf(st).text}</span></div>` : ''}
     <div class="teaCounter">
       <div class="teaCounterHead">
         <div class="teaTabs" role="group" aria-label="棚の切り替え">
           <button id="teaOffersTab" type="button" aria-pressed="true">棚</button>
           <button id="teaOwnedTab" type="button" aria-pressed="false">${uiIcon('pouch')}<span class="srOnly">旅のお守り</span><span id="ownedCount"></span></button>
         </div>
-        <button class="teaTool teaIconTool" id="bReroll" type="button" aria-label="品替え、小判${P.reroll}枚" title="品替え">${uiIcon('refresh')}<small>${uiIcon('coin')}${P.reroll}</small></button>
+        <button class="teaTool teaIconTool" id="bReroll" type="button" aria-label="品替え" title="品替え">${uiIcon('refresh')}<small></small></button>
         <div class="teaPages" id="teaPages" hidden>
           <button id="teaPrev" type="button" aria-label="前のページ">‹</button><span id="teaPage"></span><button id="teaAfter" type="button" aria-label="次のページ">›</button>
         </div>
       </div>
+      <div class="teaFilter" id="teaFilter" role="group" aria-label="お守りの種類で絞る" hidden></div>
       <div class="teaShelf" id="shopL" aria-label="棚のお守り"></div>
       <div class="teaShelf" id="owned" aria-label="旅のお守り" hidden></div>
     </div>
@@ -1113,7 +1264,7 @@ function showShop() {
     <dialog class="teaDetail" id="charmDetail" aria-labelledby="charmName"></dialog>`;
 
   const detail = $('charmDetail'), shelf = $('shopL'), owned = $('owned'), notice = $('shopNotice');
-  let opener, returnShelf, showingOwned = false, page = 0;
+  let opener, returnShelf, showingOwned = false, page = 0, kindFilter = 'all';
   const pageSize = 4;
   const openTile = key => {
     const tile = shelfCharm(key);
@@ -1123,11 +1274,13 @@ function showShop() {
   function refreshStock() {
     $('purseCoin').innerHTML = uiIcon('coin') + fmt(st.coins);
     $('purseCoin').title = `小判 ${fmt(st.coins)}枚`;
-    $('purseLan').innerHTML = uiIcon('lantern') + fmt(st.lanterns);
+    $('purseLan').innerHTML = lanternIcon() + fmt(st.lanterns);
     $('purseLan').title = `提灯 ${fmt(st.lanterns)}個`;
 
-    const stock = st.shop.filter(key => Object.hasOwn(CHARMS, key));
-    if (stock.some(key => !HN.has(st, key))) {
+    const stock = st.shop.filter(key => Object.hasOwn(CHARMS, key)), soldOut = HN.soldOut(st);
+    if (soldOut && st.charms.length) showingOwned = true;
+    if (!soldOut) {
+    shelf.classList.toggle('teaShelfWide', stock.length > P.shopSize);
       shelf.replaceChildren(...stock.map(key => {
         if (!HN.has(st, key)) return openTile(key);
         const space = document.createElement('span');
@@ -1136,19 +1289,31 @@ function showShop() {
         space.innerHTML = charmShowcase(key, false);
         return space;
       }));
-    } else shelf.innerHTML = '<p class="teaEmpty">本日の棚は品切れです。品替えで次のお守りを並べます。</p>';
-    const keys = st.charms.filter(key => Object.hasOwn(CHARMS, key));
+    } else shelf.innerHTML = '<p class="teaEmpty">本日の棚は品切れです。手持ちのお守りを育てられます。</p>';
+    const allKeys = st.charms.filter(key => Object.hasOwn(CHARMS, key));
+    const kinds = Object.keys(CHARM_KIND).filter(k => allKeys.some(key => CHARMS[key].kind === k));
+    if (kindFilter !== 'all' && !kinds.includes(kindFilter)) kindFilter = 'all';
+    const keys = allKeys.filter(key => kindFilter === 'all' || CHARMS[key].kind === kindFilter);
+    const filterBox = $('teaFilter');
+    filterBox.hidden = !showingOwned || kinds.length < 2;
+    filterBox.innerHTML = ['all', ...kinds].map(k => `<button type="button" data-kind="${k}" aria-pressed="${kindFilter === k}">${k === 'all' ? 'すべて' : kindIcon(k) + CHARM_KIND[k]}<small>${fmt(k === 'all' ? allKeys.length : allKeys.filter(key => CHARMS[key].kind === k).length)}</small></button>`).join('');
+    filterBox.querySelectorAll('[data-kind]').forEach(b => b.onclick = () => { kindFilter = b.dataset.kind; page = 0; refreshStock(); });
     const pages = Math.max(1, Math.ceil(keys.length / pageSize));
     page = Math.min(page, pages - 1);
-    $('ownedCount').textContent = fmt(keys.length);
+    $('ownedCount').textContent = fmt(allKeys.length);
     $('teaOffersTab').setAttribute('aria-pressed', !showingOwned);
     $('teaOwnedTab').setAttribute('aria-pressed', showingOwned);
-    $('teaOwnedTab').hidden = !keys.length;
+    $('teaOwnedTab').hidden = !allKeys.length;
+    $('teaOffersTab').disabled = soldOut;
+    $('teaOffersTab').textContent = soldOut ? '品切れ' : '棚';
     owned.replaceChildren(...keys.slice(page * pageSize, (page + 1) * pageSize).map(openTile));
     owned.hidden = !showingOwned;
     shelf.hidden = showingOwned;
-    $('bReroll').hidden = showingOwned;
-    $('bReroll').disabled = st.coins < P.reroll;
+    $('bReroll').hidden = showingOwned || soldOut;
+    const rp = HN.rerollPrice(st);
+    $('bReroll').disabled = st.coins < rp || soldOut;
+    $('bReroll').querySelector('small').innerHTML = rp ? uiIcon('coin') + rp : '無料';
+    $('bReroll').setAttribute('aria-label', rp ? `品替え、小判${rp}枚` : '品替え、無料');
     $('teaPages').hidden = !showingOwned || pages <= 1;
     $('teaPage').textContent = `${page + 1}/${pages}`;
     $('teaPrev').disabled = page === 0;
@@ -1161,19 +1326,24 @@ function showShop() {
 
   function inspect(key) {
     const charm = CHARMS[key], level = HN.lvOf(st, key), price = HN.priceOf(st, key);
-    const affordable = price != null && st.coins >= price;
+    const affordable = price != null && st.coins >= price, grow = growState(key, level);
+    const lvTag = grow === 'once' ? ' · <b class="growTag">育たない</b>' : grow === 'max' && level ? ` · Lv${level} <b class="growTag">最大</b>` : level ? ` · Lv${level}` : '';
     detail.innerHTML = `<article class="teaSheet">
       <button class="teaClose" type="button" aria-label="棚へ戻る" autofocus>×</button>
       <div class="teaPortrait">${charmShowcase(key)}</div>
       <div class="teaSheetCopy">
-        <span class="teaTileKind">${CHARM_KIND[charm.kind]}${level ? ` · Lv${level}` : ''}</span>
+        <span class="teaTileKind"><i class="rarBadge r${charm.rar || 1}">${rarName(key)}</i> ${kindIcon(charm.kind)}${CHARM_KIND[charm.kind]}${lvTag}</span>
+        ${charm.fam ? `<span class="famLine">${famCrest(charm.fam)}<b>${FAM_NAME[charm.fam] || ''}の系統</b><small>持っていると、同じ系統が茶屋に出やすい</small></span>` : ''}
         <h2 id="charmName">${charm.name}</h2>
         <dl class="teaEffect">
           <div><dt>${level > 1 ? 'Lv1の効き目' : '効き目'}</dt><dd>${charm.text}</dd></div>
-          ${charm.up && price != null ? `<div><dt>${level ? `Lv${level} → Lv${level + 1}` : '育てると'}</dt><dd>${charm.up}</dd></div>` : ''}
+          ${grow === 'once' ? '<div><dt>育てると</dt><dd>育たないお守り。1つで効き目がそろう</dd></div>'
+            : grow === 'max' ? `<div><dt>育てると</dt><dd>Lv${level}で最大まで育った</dd></div>`
+            : charm.up ? `<div><dt>${level ? `Lv${level} → Lv${level + 1}` : '育てると'}</dt><dd>${charm.up}</dd></div>` : ''}
         </dl>
-        <div class="teaCost"><span>${price == null ? `最高 Lv${level}` : `小判 <b>${fmt(price)}</b>`}</span><span>${price != null && !affordable ? `あと ${fmt(price - st.coins)}枚` : `手持ち ${fmt(st.coins)}枚`}</span></div>
-        ${price == null ? '' : `<button class="teaConfirm" id="teaBuy" type="button" ${affordable ? '' : 'disabled'}>${level ? 'お守りを育てる' : '旅に迎える'}</button>`}
+        <div class="teaCost"><span>${price == null ? (grow === 'once' ? '旅に迎え済み' : `Lv${level} 最大`) : `小判 <b>${fmt(price)}</b>`}</span><span>${price != null && !affordable ? `あと ${fmt(price - st.coins)}枚` : `手持ち ${fmt(st.coins)}枚`}</span></div>
+        ${price == null ? '' : !level && st.charms.length >= HN.charmLimit(st) ? `<button class="teaConfirm" type="button" disabled>お守りは${HN.charmLimit(st)}つまで</button>`
+          : `<button class="teaConfirm" id="teaBuy" type="button" ${affordable ? '' : 'disabled'}>${level ? 'お守りを育てる' : '旅に迎える'}</button>`}
       </div>
     </article>`;
     charmDisplay(detail, key);
@@ -1187,6 +1357,7 @@ function showShop() {
       if (buy.disabled) return;
       buy.disabled = true;
       if (!HN.buy(st, key)) { SE.no(); inspect(key); return; }
+      save.collection.charms[key] = true;
       track('charm_buy', { charm: key });
       const newLevel = HN.lvOf(st, key);
       SE.levelUp(newLevel); persist();
@@ -1214,6 +1385,7 @@ function showShop() {
     if ($('teaAfter').disabled) $('teaPrev').focus({ preventScroll: true });
   };
   $('bReroll').onclick = () => {
+    applyCollectionRewards();
     if (!HN.reroll(st)) return;
     SE.coin(); persist(); refreshStock();
     notice.textContent = '棚を入れ替えました。';
@@ -1227,7 +1399,7 @@ function showShop() {
   };
   $('bNext').onclick = () => {
     setOverlay(false); HN.leaveShop(st); sel = -1; render(); persist();
-    banner(MONTHS[st.month].name, `${LORDS[st.month].name}が待っている`);
+    lordEntrance(st.month, () => banner(MONTHS[st.month].name, `${LORDS[st.month].name}との勝負`));
   };
   refreshStock();
   setOverlay(true);
@@ -1236,35 +1408,57 @@ function showShop() {
 // ---------- 旅のおわり ----------
 function endRun(clear) {
   const reached = (st.cycle || 0) * 12 + (clear ? 12 : st.month);
-  const prev = save.best; save.best = Math.max(save.best, reached); save.runs++; const got = Object.keys(save.yaku).length;
-  const stOpening = st.opening, wishWins = st.log.wishesWon || 0;
-  track('run_end', { reached, clear: clear ? 1 : 0 });
+  const dk = diffKey(st), dName = HN.DIFFS[dk].name;
+  const prev = save.bestBy[dk] ?? (dk === 'normal' ? save.best : 0);
+  save.bestBy[dk] = Math.max(prev, reached); if (dk === 'normal') save.best = Math.max(save.best, reached);
+  save.runs++; const got = Object.keys(save.yaku).length;
+  const stOpening = st.opening, wishWins = st.log.wishesWon || 0, stWind = windOf(st);
+  track('run_end', { reached, clear: clear ? 1 : 0, diff: dk });
   st = null; persist();
   $('ovc').className = 'box resultBox';
-  $('ovc').innerHTML = `<h2>${clear ? '旅をやりきった！' : '旅のおわり'}</h2><div class="sum">通算 ${reached}か月</div>
-    <p>${reached > prev ? '最高記録！' : `最高 ${prev}か月`}　集めた役 ${got}種類<br>最高倍率 ×${fmt(save.bestMultiplier)}
-    ${stOpening ? `<br>${CHARMS[stOpening].name}で出発 · お題達成 ${wishWins}回` : ''}</p>
+  $('ovc').innerHTML = `<h2>${clear ? '旅をやりきった！' : '旅のおわり'}</h2><div class="sum">${dk !== 'normal' ? `<span class="diffTag diff-${dk}">${dName}</span> ` : ''}通算 ${reached}か月</div>
+    <p>${reached > prev ? '最高記録！' : `${dName}の最高 ${prev}か月`}　集めた役 ${got}種類<br>最高倍率 ×${fmt(save.bestMultiplier)}
+    ${stOpening ? `<br>${CHARMS[stOpening].name}で出発 · お題達成 ${wishWins}回` : ''}${stWind ? `<br>旅の風「${stWind.name}」` : ''}</p>
     <div class="row"><button class="btn2" id="bHome">タイトル</button><button class="btn" id="bAgain">もう一回</button></div>`;
   setOverlay(true); if (clear) SE.win(); else SE.lose();
   $('bAgain').onclick = () => { startRun(); };
   $('bHome').onclick = showHome;
 }
+// 一巡目を越えたときだけ、夜明けの一枚絵と余韻(タップで送る。3行)
+const ENDING_LINES = [
+  '十二の月の主が、夜明けの茶屋に集まってきた。',
+  '「よくぞ、すべての月を渡りましたね」 鳳凰の主が盃を差し出す。',
+  '桜と紅葉がいっしょに舞う。旅は、まだ続けられる。',
+];
+function showEnding(done) {
+  save.endingSeen = true; persist();
+  const box = $('ovc');
+  box.className = 'box endingBox';
+  box.innerHTML = `<figure class="endingArt"><img src="art/ending/dawn.webp?v=1" alt="夜明けの茶屋の花見" onerror="this.parentElement.classList.add('noimg')"></figure>
+    <p class="endingLine" aria-live="polite"></p><p class="endingNext">タップで進む</p>`;
+  let i = 0;
+  const line = box.querySelector('.endingLine');
+  const show = () => { line.classList.remove('on'); void line.offsetWidth; line.textContent = ENDING_LINES[i]; line.classList.add('on'); };
+  show(); SE.big(); setOverlay(true);
+  box.onclick = () => { i++; if (i < ENDING_LINES.length) { SE.sel(); show(); } else { box.onclick = null; done(); } };
+}
 function showCycleClear() {
   const cyc = (st.cycle || 0) + 1;
-  save.bestCycle = Math.max(save.bestCycle || 0, cyc); persist();
+  save.bestCycle = Math.max(save.bestCycle || 0, cyc);
+  const dk = diffKey(st); if (cyc === 1) save.clearBy[dk] = (save.clearBy[dk] || 0) + 1; persist();
   $('ovc').className = 'box resultBox won';
-  $('ovc').innerHTML = `<h2>十二か月 めぐりきった！</h2><div class="sum big">${cyc}巡目 クリア</div>
+  $('ovc').innerHTML = `<h2>十二か月 めぐりきった！</h2><div class="sum big">${dk !== 'normal' ? `<span class="diffTag diff-${dk}">${HN.DIFFS[dk].name}</span> ` : ''}${cyc}巡目 クリア</div>
     <p>お守りと小判を持ったまま、次の巡へ進める。目標は ×${P.cycleGrow}。どこまで倍率を育てられるか。</p>
     <div class="coinGain"><span>最高倍率</span><b>×${fmt(save.bestMultiplier)}</b></div>
     <button class="btn gold" id="bCycle">${cyc + 1}巡目へ(目標 ×${fmt(Math.pow(P.cycleGrow, cyc))})</button>
     <button class="btn2" id="bEnd">ここで旅を終える</button>`;
   setOverlay(true); SE.big(); burstAt($('ovc').querySelector('h2'), '#ffd35a', 40);
-  $('bCycle').onclick = () => { setOverlay(false); HN.nextCycle(st); showShop(); };
+  $('bCycle').onclick = () => { setOverlay(false); applyCollectionRewards(); HN.nextCycle(st); showShop(); };
   $('bEnd').onclick = () => { setOverlay(false); endRun(true); };
 }
 function startRun() {
-  track('run_start', { runs: save.runs || 0 });
-  st = HN.newRun();
+  track('run_start', { runs: save.runs || 0, diff: save.diff });
+  st = HN.newRun(undefined, save.diff);
   st.phase = 'draft';
   sel = -1; busy = false;
   render(); persist(); showOpening();
@@ -1272,11 +1466,14 @@ function startRun() {
 function showOpening() {
   const box = $('ovc');
   box.className = 'box openingBox';
-  box.innerHTML = `<header class="openingGate"><h2>旅支度</h2><p>最初のお守りをひとつ選ぶ</p></header>
-    <div id="openingChoices" class="openingChoices">${HN.openingOffers(st).map(key => {
+  const wind = windOf(st), need = HN.openingPicks(st) - (st.picks || 0);
+  box.innerHTML = `<header class="openingGate"><h2>旅支度</h2>
+    ${wind ? `<div class="windCard">${windArt(st.event)}<small>今回の旅の風</small><b>${wind.name}</b><span>${wind.text}</span></div>` : ''}
+    <p>${HN.openingPicks(st) > 1 ? `最初のお守りを選ぶ(あと${need}つ)` : '最初のお守りをひとつ選ぶ'}</p></header>
+    <div id="openingChoices" class="openingChoices">${HN.openingOffers(st).filter(key => !HN.has(st, key)).map(key => {
       const charm = CHARMS[key];
       return `<button type="button" class="openingChoice" data-opening="${key}">
-        ${charmArt(key)}<span><b>${charm.name}</b><small>${charm.text}</small></span>${uiIcon('arrow')}
+        ${charmArt(key)}<span><b>${charm.name} <i class="rarBadge r${charm.rar || 1}">${rarName(key)}</i>${famCrest(charm.fam, 'famCrest inlineCrest')}</b><small>${charm.text}</small></span>${uiIcon('arrow')}
       </button>`;
     }).join('')}</div>`;
   for (const choice of box.querySelectorAll('[data-opening]')) {
@@ -1285,9 +1482,9 @@ function showOpening() {
     choice.onclick = () => {
       if (!HN.chooseOpening(st, key)) return;
       SE.levelUp(1);
+      if (st.phase === 'draft') { persist(); showOpening(); return; }
       setOverlay(false); render(); persist();
-      banner(MONTHS[0].name, `${LORDS[0].name}との勝負`);
-      setTimeout(tutor, 800);
+      lordEntrance(0, () => { banner(MONTHS[0].name, `${LORDS[0].name}との勝負`); setTimeout(tutor, 800); });
     };
   }
   setOverlay(true);
@@ -1323,20 +1520,24 @@ const PLAY_GUIDE = [
   ['あがる・こいこい', '目標に届いたらあがれます。こいこいは次の役に賭けて基本倍率を上げます。主が先に役を作るか、次の役を作れなければ0文です。'],
   ['花守の茶屋', '棚のお守りを選ぶと、効き目と値札を確かめられます。旅に迎えると小判を使います。手持ちのお守りは「旅のお守り」から育てられます。'],
   ['旅支度と月のお題', '旅に出るたび、最初のお守りの候補が変わります。茶屋には選んだお守りと相性の良い品が並ぶことがあります。月のお題を達成して勝つと、小判が増えます。'],
+  ['旅の風', '旅に出るたび、16種の風のうち1つが吹きます。満月の宵・博打の夜・鳳凰の舞など、決まりが少し変わるので、どのお守りを集めるかも変わります。今の風は月の名前の下と茶屋に出ます。'],
+  ['お守りの珍しさ', 'お守りは101種。並・上・極の3段で、極ほど茶屋に並びにくい代わりに、決まりそのものを変える強い物があります。持っているお守りと同じ系統の品は、茶屋に並びやすくなります。'],
   ['十二か月のあと', '十二月を越えると、お守りと小判を持ったまま次の巡へ進めます。目標は巡ごとに10倍。倍率をどこまで育てられるか挑めます。'],
 ];
+// 手引きの「旅の風」: 16種を絵つきで。今の旅の風には印
+const windGuideHtml = () => `<div class="guideBody windGallery">${HN.EVENT_ORDER.map(k => `<article class="windEntry${st?.event === k ? ' now' : ''}">${windArt(k)}<div><b>${HN.EVENTS[k].name}${st?.event === k ? ' <small class="kind">今回の風</small>' : ''}</b><p>${HN.EVENTS[k].text}</p></div></article>`).join('')}</div>`;
 function showGuide(back, tab = 'play', filter = 'all') {
   const cards = tab === 'charms' ? HN.CHARM_ORDER.filter(key => filter === 'all' || CHARMS[key].kind === filter).map(key => {
     const charm = CHARMS[key], owned = st?.charms.includes(key);
-    return [charm.name + (owned ? '（所持）' : ''), charm.text, CHARM_KIND[charm.kind], key];
+    return [charm.name + (owned ? '（所持）' : ''), charm.text, [rarName(key), CHARM_KIND[charm.kind], FAM_NAME[charm.fam] && FAM_NAME[charm.fam] + 'の系統', growNote(key)].filter(Boolean).join(' · '), key];
   }) : PLAY_GUIDE;
   const box = $('ovc');
   box.className = back === showHome ? 'box homeGuide' : 'box';
   box.innerHTML = `<div class="guideDock"><div class="guideHeading"><h2>花札の手引き</h2><button class="btn2" id="bGuideBack">戻る</button></div><div class="guideNav">
-    ${[['play','遊び方'],['cards','札一覧'],['yaku','役'],['charms','お守り']].map(([id, label]) => `<button class="btn2" data-guide="${id}" aria-pressed="${id === tab}">${label}</button>`).join('')}
+    ${[['play','遊び方'],['cards','札一覧'],['yaku','役'],['charms','お守り'],['winds','旅の風']].map(([id, label]) => `<button class="btn2" data-guide="${id}" aria-pressed="${id === tab}">${label}</button>`).join('')}
     </div>${tab === 'charms' ? `<div class="guideFilters">${Object.entries({ all: 'すべて', ...CHARM_KIND }).map(([id, label]) =>
-      `<button class="btn2" data-filter="${id}" aria-pressed="${filter === id}">${label}</button>`).join('')}</div>` : ''}</div>
-    ${tab === 'cards' ? '<div class="cardGallery" aria-label="月ごとの花札"></div>' : tab === 'yaku' ? yakuGuideHtml() : `<div class="guideBody">${cards.map(([title, info, kind, key]) => `<article${key ? ' class="charmEntry"' : ''}>${key ? charmArt(key) : ''}<div><b>${title}</b>${kind ? ` <small class="kind">${kind}</small>` : ''}<p>${info}</p></div></article>`).join('')}</div>`}`;
+      `<button class="btn2" data-filter="${id}" aria-pressed="${filter === id}">${id === 'all' ? '' : kindIcon(id)}${label}</button>`).join('')}</div>` : ''}</div>
+    ${tab === 'cards' ? '<div class="cardGallery" aria-label="月ごとの花札"></div>' : tab === 'yaku' ? yakuGuideHtml() : tab === 'winds' ? windGuideHtml() : `<div class="guideBody">${cards.map(([title, info, kind, key]) => `<article${key ? ' class="charmEntry"' : ''}>${key ? charmArt(key) : ''}<div><b>${title}</b>${kind ? ` <small class="kind">${kind}</small>` : ''}<p>${info}</p></div></article>`).join('')}</div>`}`;
   if (tab === 'yaku') fillYakuGuide(box);
   if (tab === 'cards') {
     const gallery = box.querySelector('.cardGallery');
@@ -1372,6 +1573,129 @@ function showLicense() {
 }
 // 同意の設定が要る地域かどうかは、読み込みのあとでアプリから届く
 window.addEventListener('nativeconsent', () => { if ($('ovc').classList.contains('titleBox')) showHome(); });
+// ---------- 図鑑と記録 ----------
+const LANTERN_COLORS = {
+  red: { name: '朱の提灯', fill: '#d8383f', hue: 0 },
+  gold: { name: '山吹の提灯', fill: '#df9b33', hue: 42 },
+  green: { name: '若竹の提灯', fill: '#559b70', hue: 133 },
+  purple: { name: '藤の提灯', fill: '#956cb7', hue: 275 },
+};
+const COLLECTION_REWARDS = [
+  { count: 20, color: 'gold' },
+  { count: 45, color: 'green', extraOffer: true },
+  { count: 70, color: 'purple' },
+];
+const COLLECTION_BOOKS = [
+  { id: 'cards', name: '札', keys: CARDS.map(c => c.id), found: save.collection.cards },
+  { id: 'yaku', name: '役', keys: YAKU_ORDER, found: save.yaku },
+  { id: 'lords', name: '主', keys: LORDS.map((_, i) => i), found: save.collection.lords },
+  { id: 'charms', name: 'お守り', keys: HN.CHARM_ORDER, found: save.collection.charms },
+];
+const collectedIn = book => book.keys.filter(key => book.found[key]).length;
+const collectedCount = () => COLLECTION_BOOKS.reduce((sum, book) => sum + collectedIn(book), 0);
+function unlockedRewards() {
+  const count = collectedCount();
+  return COLLECTION_REWARDS.filter(reward => count >= reward.count);
+}
+function lanternColor() {
+  const color = save.lanternColor;
+  return unlockedRewards().some(reward => reward.color === color) ? color : 'red';
+}
+function lanternIcon() {
+  const { hue } = LANTERN_COLORS[lanternColor()];
+  return `<span class="lanternIcon" style="--lantern-hue:${hue}deg">${uiIcon('lantern')}</span>`;
+}
+function applyCollectionRewards() {
+  st.extraShopOffer = unlockedRewards().some(reward => reward.extraOffer);
+}
+function rememberLord() {
+  save.collection.lords[st.month] = true;
+  save.bestCycleReached = Math.max(save.bestCycleReached || 0, (st.cycle || 0) + 1);
+  persist();
+}
+function rememberMultiplier(mult) {
+  save.bestMultiplier = Math.max(save.bestMultiplier, mult);
+}
+function collectionProgress() {
+  const count = collectedCount();
+  const next = COLLECTION_REWARDS.find(reward => reward.count > count);
+  const label = next ? `${LANTERN_COLORS[next.color].name}${next.extraOffer ? '・茶屋の棚＋1品' : ''}　あと${next.count - count}で解放` : 'ご褒美をすべて解放';
+  const max = next?.count || COLLECTION_REWARDS.at(-1).count;
+  return `<div class="collectionProgress"><small>${label}</small><progress max="${max}" value="${Math.min(count, max)}" aria-label="${label}"></progress></div>`;
+}
+function showCollection(tab = 'cards') {
+  const box = $('ovc');
+  box.className = 'box homeGuide collectionBox';
+  const available = unlockedRewards();
+  const cycle = Math.max(save.bestCycleReached || 0, save.bestCycle || 0, Math.ceil(save.best / 12));
+  box.innerHTML = `<div class="guideDock">
+    <div class="guideHeading"><h2>図鑑</h2><button class="btn2" id="bCollectionBack">戻る</button></div>
+    <div class="guideNav" role="group" aria-label="つづりの切り替え">${COLLECTION_BOOKS.map(book =>
+      `<button class="btn2" data-book="${book.id}" aria-pressed="${book.id === tab}">${book.name}<small>${collectedIn(book)}/${book.keys.length}</small></button>`).join('')}</div>
+    </div>
+    <details class="collectionRecords"><summary>記録</summary><dl>
+      <div><dt>最高の巡</dt><dd>${fmt(cycle)}巡</dd></div>
+      <div><dt>最高の倍率</dt><dd>×${fmt(save.bestMultiplier)}</dd></div>
+      <div><dt>一回の最高得点</dt><dd>${fmt(save.bestScore)}文</dd></div>
+      <div><dt>こいこいでの勝ち</dt><dd>${fmt(save.koiWins)}回</dd></div>
+    </dl></details>
+    <details class="collectionRecords"><summary>ご褒美</summary>${collectionProgress()}
+      <div class="lanternChoices" role="group" aria-label="提灯の色">${Object.entries(LANTERN_COLORS).map(([key, color]) => {
+        const reward = COLLECTION_REWARDS.find(item => item.color === key);
+        const locked = reward && !available.includes(reward);
+        return `<button class="btn2" data-lantern="${key}" style="--lantern-hue:${color.hue}deg" aria-pressed="${key === lanternColor()}" ${locked ? 'disabled' : ''}>
+          ${uiIcon('lantern')}<span>${color.name.replace('の提灯', '')}</span>${locked ? `<small>${reward.count}種</small>` : ''}
+        </button>`;
+      }).join('')}</div>
+      <p>45種類で茶屋の棚＋1品</p>
+    </details><div id="collectionPages"></div>`;
+  const page = $('collectionPages');
+  if (tab === 'cards') {
+    page.className = 'cardGallery collectionCards';
+    MONTHS.forEach((month, i) => {
+      const group = document.createElement('section');
+      group.innerHTML = `<h3>${month.name} <span class="flowerName">${month.flower}</span></h3><div></div>`;
+      for (const card of CARDS.slice(i * 4, i * 4 + 4)) {
+        const item = document.createElement('figure');
+        if (save.collection.cards[card.id]) {
+          const art = cardCanvas(card.id);
+          art.setAttribute('role', 'img');
+          art.setAttribute('aria-label', cardSubject(card));
+          item.append(art);
+        } else item.innerHTML = '<span class="cardShadow" role="img" aria-label="まだ取っていない札"></span>';
+        group.lastElementChild.append(item);
+      }
+      page.append(group);
+    });
+  } else if (tab === 'lords') {
+    page.className = 'collectionLords';
+    page.innerHTML = LORDS.map((lord, i) => save.collection.lords[i]
+      ? `<figure><img src="art/lords/${String(i + 1).padStart(2, '0')}.webp" alt="" loading="lazy"><figcaption><b>${lord.name}</b><p>「${LORD_SAY[i]}」</p><small>${lord.quirk.label}</small></figcaption></figure>`
+      : `<figure><span class="lordShadow" aria-hidden="true"></span><figcaption><b>${MONTHS[i].name}</b><p>まだ会っていない</p></figcaption></figure>`).join('');
+  } else {
+    const book = COLLECTION_BOOKS.find(item => item.id === tab);
+    const keys = book.keys.filter(key => book.found[key]);
+    page.className = 'collectionItems ' + (tab === 'yaku' ? 'collectionYaku' : 'collectionCharms');
+    page.innerHTML = keys.length ? keys.map(key => tab === 'yaku'
+      ? `<figure>${yakuThumb(key)}<figcaption>${YAKU_INFO[key].name} <small>${fmt(save.yaku[key])}回</small></figcaption></figure>`
+      : `<figure>${charmArt(key)}<figcaption>${CHARMS[key].name}</figcaption></figure>`).join('')
+      : `<p>${tab === 'yaku' ? 'まだ役を作っていない' : 'まだお守りを買っていない'}</p>`;
+  }
+  $('bCollectionBack').onclick = () => { showHome(); $('bCollection').focus(); };
+  for (const button of box.querySelectorAll('[data-book]')) button.onclick = () => {
+    showCollection(button.dataset.book);
+    box.querySelector('[data-book][aria-pressed="true"]').focus({ preventScroll: true });
+  };
+  for (const button of box.querySelectorAll('[data-lantern]:not(:disabled)')) button.onclick = () => {
+    save.lanternColor = button.dataset.lantern;
+    persist();
+    for (const choice of box.querySelectorAll('[data-lantern]')) choice.setAttribute('aria-pressed', choice === button);
+  };
+  setOverlay(true);
+}
+
+// 難しさの札の下の一言(まだ記録がないとき)
+const DIFF_HINT = { normal: '提灯3つ', hard: '目標が月ごとに重い', oni: '提灯2つ・主が手強い' };
 function showHome() {
   pointAt(null);
   const box = $('ovc');
@@ -1379,13 +1703,24 @@ function showHome() {
   box.innerHTML = `<img class="titleArt" src="art/moon-teahouse.webp" alt="満月の下、桜と紅葉に囲まれた茶屋">
     <h2>こいこい道中</h2><p class="titleSub">月ごとの主を訪ね、役をそろえて季節をめぐる花札の旅。</p>
     ${save.best || save.bestMultiplier > 1 ? `<p>最高 ${save.best}か月　最高倍率 ×${fmt(save.bestMultiplier)}</p>` : ''}
+    <div class="diffPick" role="radiogroup" aria-label="難しさ">${HN.DIFF_ORDER.map(k => {
+      const best = save.bestBy[k] ?? (k === 'normal' ? save.best : 0), clears = save.clearBy[k] || 0;
+      return `<button type="button" role="radio" class="diff-${k}" data-diff="${k}" aria-checked="${save.diff === k}">
+        <img class="diffEmblem" src="art/diff/${k}.webp" width="40" height="40" alt="" onerror="this.remove()"><b>${HN.DIFFS[k].name}</b><small>${clears ? `踏破 ${clears}回` : best ? `最高 ${best}か月` : DIFF_HINT[k]}</small></button>`;
+    }).join('')}</div>
     <button class="btn" id="bStart">旅に出る</button>
-    <button class="btn2" id="bTitleGuide">遊び方・お守り</button>
+    <div class="row"><button class="btn2" id="bCollection">図鑑</button><button class="btn2" id="bTitleGuide">遊び方・お守り</button></div>
+    ${collectionProgress()}
     <div class="titleLinks">${window.nativeApp?.consentApplicable ? '<button id="bPrivacySet">プライバシーの設定</button>' : ''}<button id="bPolicy">プライバシーポリシー</button><button id="bLicense">ライセンス</button></div>`;
   $('bPrivacySet')?.addEventListener('click', () => window.nativeApp.privacy());
   $('bPolicy').onclick = () => { const url = 'https://eik-awa.github.io/privacy_policy/'; if (window.nativeApp) window.nativeApp.openURL(url); else window.open(url, '_blank', 'noopener'); };
   $('bLicense').onclick = showLicense;
+  for (const b of box.querySelectorAll('[data-diff]')) b.onclick = () => {
+    save.diff = b.dataset.diff; persist();
+    for (const o of box.querySelectorAll('[data-diff]')) o.setAttribute('aria-checked', o === b);
+  };
   $('bStart').onclick = async () => { audio(); if (AC?.state === 'suspended') await AC.resume(); startRun(); };
+  $('bCollection').onclick = () => showCollection();
   $('bTitleGuide').onclick = () => showGuide(showHome);
   setOverlay(true);
 }
@@ -1399,6 +1734,7 @@ function loop(now) {
   requestAnimationFrame(loop);
 }
 function boot() {
+  $('lordQuirk').onclick = () => showLordQuirk($('lordQuirkNote').hidden);
   $('bSound').innerHTML = '<svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M16 8c2 2 2 6 0 8M18.5 5.5c3.5 3.5 3.5 9.5 0 13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>';
   $('bSound').classList.toggle('off', !save.sound);
   $('bSound').setAttribute('aria-pressed', save.sound);
@@ -1407,7 +1743,9 @@ function boot() {
   $('seasonTrail').replaceChildren(...MONTHS.map(() => document.createElement('span')));
   bgResize();
   if (save.run && save.run.hand) {
-    st = save.run; render();
+    st = save.run;
+    if (st.phase !== 'draft' && st.phase !== 'shop') rememberLord();
+    render();
     if (st.phase === 'draft') showOpening();
     else if (st.phase === 'decide') showDecide();
     else if (st.phase === 'opp') oppTurn();
