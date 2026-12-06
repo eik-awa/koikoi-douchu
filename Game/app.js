@@ -15,7 +15,10 @@ const FAKE_ADS = /[?&]fakeads=1/.test(location.search);
 const RETRY_AD_LIMIT = 3, INTERSTITIAL_EVERY = 3;
 const jstDay = () => new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
 const adsOn = () => FAKE_ADS || typeof window.adBreak === 'function';
-const track = (event, params) => { try { window.nativeApp?.track(event, params); } catch (e) { /* 計測できなくても遊べる */ } };
+// 計測(アプリのときだけ届く)。週報の集計はイベントの名前ごとなので、判断に使う区切りは名前に入れる。
+const track = (event, params) => { try { window.nativeApp?.track(event, params || {}); } catch (e) { /* 計測できなくても遊べる */ } };
+function trackOnce(event, params) { save.sent = save.sent || {}; if (save.sent[event]) return; save.sent[event] = 1; track(event, params); }
+const pad2 = n => String(n).padStart(2, '0');
 function retryAdsLeft() { const r = save.retryAds; return !r || r.day !== jstDay() ? RETRY_AD_LIMIT : Math.max(0, RETRY_AD_LIMIT - r.n); }
 function useRetryAd() { const d = jstDay(), r = save.retryAds; save.retryAds = { day: d, n: (r && r.day === d ? r.n : 0) + 1 }; }
 let lastRewardAt = 0;
@@ -41,7 +44,7 @@ function maybeInterstitial(next) {
   if (master) master.gain.value = 0;
   window.nativeApp.interstitial(() => { if (master) master.gain.value = 0.55; next(); });
 }
-function persist() { try { save.run = st && ['draft', 'play', 'decide', 'shop', 'result', 'opp'].includes(st.phase) ? st : null; localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (e) { /* 保存できなくても遊べる */ } }
+function persist() { if (save.tut > 0) trackOnce('tut_' + save.tut); try { save.run = st && ['draft', 'play', 'decide', 'shop', 'result', 'opp'].includes(st.phase) ? st : null; localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (e) { /* 保存できなくても遊べる */ } }
 const clone = (o) => JSON.parse(JSON.stringify(o));
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 // 大きな数は 万・億・兆・京 で縮める(桁が育つのが見えるように)
@@ -924,7 +927,17 @@ function showMonthResult(ev = []) {
   else { SE.lose(); banner(st.lost === 'lord' ? `${L.name}の勝ち` : '届かなかった', st.lost === 'lord' ? (st.oyaku || []).map((y) => y.name).join('・') : `${st.bank}文 / 目標 ${tg}`); }
   setTimeout(() => {
     const earn = won ? HN.coinReward(st) : 0, adKey = `${st.cycle || 0}-${st.month}`;
-    if (!st.tracked) { st.tracked = 1; track('month_end', { month: st.month + 1, cycle: st.cycle || 0, result: won ? 'win' : st.lost === 'lord' ? 'lord' : 'short', koi: st.koi ? 1 : 0 }); }
+    if (!st.tracked) {
+      st.tracked = 1;
+      track('month_end', { month: st.month + 1, cycle: st.cycle || 0, result: won ? 'win' : st.lost === 'lord' ? 'lord' : 'short', koi: st.koi ? 1 : 0 });
+      // どこまで届いたか(はじめて勝った月・巡)と、1巡目のどの月で負けるか
+      const cyc = st.cycle || 0;
+      if (won && cyc === 0) trackOnce('best_m' + pad2(st.month + 1));
+      if (won && cyc > 0 && cyc < 10 && st.month === 11) trackOnce('best_c' + (cyc + 1));
+      if (!won && cyc === 0) track('lose_m' + pad2(st.month + 1), { why: st.lost === 'lord' ? 'lord' : 'short' });
+      if (adsOn() && earn > 0 && st.adDouble !== adKey) track('rwd_offer_coin_double');
+      if (!won && adsOn() && retryAdsLeft() > 0) track('rwd_offer_month_retry');
+    }
     let h;
     if (won) {
       save.bestMultiplier = Math.max(save.bestMultiplier, st.finalScore?.mult || st.mult || 1);
@@ -976,7 +989,7 @@ function showMonthResult(ev = []) {
       const b = e.currentTarget; b.disabled = true; b.textContent = '動画を読み込み中…';
       watchAd('coin_double', ok => {
         if (!ok || !st || st.adDouble === adKey) { b.disabled = false; b.textContent = '今は動画がありません'; return; }
-        st.adDouble = adKey; st.coins += earn; persist(); SE.coin();
+        st.adDouble = adKey; st.coins += earn; persist(); SE.coin(); track('rwd_get_coin_double');
         b.remove(); const coin = $('coinN'); if (coin) coin.textContent = '+' + fmt(earn * 2);
       });
     };
@@ -984,7 +997,7 @@ function showMonthResult(ev = []) {
       const b = e.currentTarget; b.disabled = true; b.firstChild.textContent = '動画を読み込み中…';
       watchAd('month_retry', ok => {
         if (!ok || !st || st.phase !== 'result') { b.disabled = false; b.firstChild.textContent = '今は動画がありません'; return; }
-        useRetryAd(); st.lanterns++; setOverlay(false);
+        useRetryAd(); st.lanterns++; setOverlay(false); track('rwd_get_month_retry');
         HN.afterMonth(st); delete st.tracked; sel = -1; render(); banner(MONTHS[st.month].name, 'もう一度'); persist();
       });
     };
@@ -1250,6 +1263,7 @@ function showCycleClear() {
   $('bEnd').onclick = () => { setOverlay(false); endRun(true); };
 }
 function startRun() {
+  track('run_start', { runs: save.runs || 0 });
   st = HN.newRun();
   st.phase = 'draft';
   sel = -1; busy = false;
