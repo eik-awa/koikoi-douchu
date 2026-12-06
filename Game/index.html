@@ -7,7 +7,7 @@
 <meta name="description" content="十二の季節をめぐる花札の旅。役とお守りを組み合わせ、こいこいで高得点を狙おう。">
 <title>こいこい道中</title>
 <link rel="preload" href="art/fonts/zen-old-mincho-months-700.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="style.css?v=37">
+<link rel="stylesheet" href="style.css?v=38">
 </head>
 <body>
 <div id="room" data-season="winter" aria-hidden="true"></div>
@@ -20,6 +20,7 @@
     </div>
     <div class="goal"><small>目標</small><b id="goal"></b></div>
     <div class="res"><span id="lanterns"></span><span id="coins"></span></div>
+    <button class="rbtn rbtnText" id="bYaku" aria-label="役の一覧" title="役の一覧">役</button>
     <button class="rbtn" id="bHelp" aria-label="遊び方とお守り" title="遊び方とお守り">?</button>
     <button class="rbtn" id="bSound" aria-label="音"></button>
     <div id="seasonTrail" role="progressbar" aria-label="十二か月の旅" aria-valuemin="1" aria-valuemax="12" aria-valuenow="1"></div>
@@ -42,7 +43,6 @@
     <div class="caps" id="caps" aria-label="取り札"></div>
   </section>
   <section class="player" id="player" aria-label="自分の手札">
-    <div class="playerHead"><span id="handCount"></span></div>
     <div class="hand" id="handRow"></div>
     <div id="playControls"><div class="pv" id="pv" aria-live="polite"></div><button class="btn2 playSeal" id="bPlayCard" type="button" hidden>場に置く</button></div>
   </section>
@@ -56,6 +56,6 @@
 <canvas id="fx" aria-hidden="true"></canvas>
 <script src="game.js?v=14"></script>
 <script src="card-art.js?v=9"></script>
-<script src="app.js?v=38"></script>
+<script src="app.js?v=39"></script>
 </body>
 </html>

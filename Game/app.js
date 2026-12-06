@@ -457,10 +457,7 @@ function render(S = st, anim = false) {
   place($('lordCaps'), S.ocaps.slice(-4));
   for (const id of [...S.opp, ...S.ocaps]) cardEl(id).classList.remove('danger', 'lwant', 'sel', 'can', 'dim');
   // 場
-  const field = $('field'), dense = S.field.length > 8;
-  place(field, S.field);
-  field.toggleAttribute('data-dense', dense);
-  field.style.setProperty('--field-rows', Math.max(1, Math.ceil(S.field.length / (dense ? 5 : 4))));
+  place($('field'), S.field);
   fitField();
   const lordMonths = new Set(S.opp.map((id) => CARDS[id].m));
   for (const id of S.field) { const e = cardEl(id); e.style.setProperty('--tilt', ((id * 37) % 7 - 3) * 0.8 + 'deg'); e.classList.toggle('danger', lordMonths.has(CARDS[id].m)); e.classList.toggle('lwant', HN.lordWant(S, id) >= 7); e.classList.remove('pickable'); }
@@ -485,8 +482,8 @@ function render(S = st, anim = false) {
   const ykKey = pr.slice(0, 4).map(p => p.key + p.have + p.need).join() + (pr.length ? '' : 'none');
   if ($('yk').dataset.k !== ykKey) {
     $('yk').dataset.k = ykKey;
-    $('yk').innerHTML = pr.length ? pr.slice(0, 4).map((p) => `<button type="button" data-yaku="${p.key}" class="${p.have >= p.need ? 'done' : p.need - p.have <= 1 ? 'near' : ''}">${p.name}<b>${Math.min(p.have, p.need)}/${p.need}</b></button>`).join('') + '<button type="button" data-yaku="all" class="all">役一覧</button>'
-      : '<button type="button" data-yaku="all" class="all">役一覧</button>';
+    $('yk').innerHTML = pr.length ? pr.slice(0, 4).map((p) => `<button type="button" data-yaku="${p.key}" class="${p.have >= p.need ? 'done' : p.need - p.have <= 1 ? 'near' : ''}">${p.name}<b>${Math.min(p.have, p.need)}/${p.need}</b></button>`).join('')
+      : '';
   }
   const score = HN.score(S, ys), meter = $('scoreMeter');
   const points = S.phase === 'result' ? S.bank : score.bank, tg = HN.target(S);
@@ -508,9 +505,7 @@ function render(S = st, anim = false) {
   meter.max = tg; meter.value = Math.min(points, tg);
   // 手札
   const hand = $('handRow');
-  hand.style.setProperty('--hand-size', S.hand.length || 1);
   hand.style.setProperty('--cols', Math.max(4, Math.ceil(S.hand.length / 2)));
-  $('handCount').textContent = `残り ${S.hand.length}枚`;
   place(hand, S.hand);
   S.hand.forEach((id, i) => {
     const e = cardEl(id), selected = S === st && i === sel;
@@ -524,33 +519,35 @@ function render(S = st, anim = false) {
   if (first) animateFrom(first);
   renderPreview(S);
 }
-// 場札の大きさ: 場の広さと枚数から、札がいちばん大きく見える列の数を選ぶ(行が増えても縮みすぎず、はみ出さない)
+// 場札の大きさ: 画面ごとに固定する。8枚までは4列×2段、9枚からは5列。段が足りないときは札を上下に重ねて収め、大きさは変えない
 const FIELD_MAX = 84; // 【場札のいちばん大きい幅(px)】
-const FIELD_OVERLAP = .2; // 【場札が多いとき、上下の行を重ねる割合】
+const FIELD_OVERLAP_DENSE = .2; // 【9枚からの5列で、3段を収めるときに重ねる割合】
+const CARD_RATIO = 8 / 5; // 【札の縦横比】
+const FIELD_TILT = .94; // 【札の傾きに備えた幅の係数】
 function fitField() {
   const field = $('field'), wrap = field.parentElement, n = field.children.length;
-  if (!n || !wrap.clientHeight) return;
-  field.removeAttribute('data-overlap'); // 重ねたときの下の余白を外してから測る
-  const cs = getComputedStyle(field), padX = parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight), padY = parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom);
-  const W = field.clientWidth - padX, H = wrap.clientHeight - padY;
-  const gx = 6, gy = 6, tilt = .94; // 札は少し傾けて置くので、そのぶん余白を見る
-  // 行を重ねる割合: 0(重ねない)か FIELD_OVERLAP。重ねると札の下端(花の名前)が隠れるが、月の数字と種類の印は見える
-  let best = { w: 0, c: n, ov: 0 };
-  for (const ov of [0, FIELD_OVERLAP]) for (let c = 1; c <= n; c++) {
-    const r = Math.ceil(n / c), rowH = w => w * 1.6 * (1 - ov);
-    // 高さ: (r-1) 行は重なった高さ、最後の行だけ札の高さそのまま
-    const byH = (H - (ov ? 0 : gy * (r - 1))) / ((r - 1) * 1.6 * (1 - ov) + 1.6);
-    const w = Math.min(FIELD_MAX, (W - gx * (c - 1)) / c * tilt, byH * tilt);
-    // 重ねるのは、重ねないときより1割以上大きくなるときだけ
-    if (w > (ov && !best.ov ? best.w * 1.1 : best.w + .5)) best = { w, c, ov };
-  }
-  field.dataset.fit = '';
-  field.toggleAttribute('data-overlap', best.ov > 0);
-  field.style.setProperty('--fit-cols', best.c);
-  field.style.setProperty('--fit-w', Math.floor(best.w) + 'px');
-  field.style.setProperty('--fit-ov', best.ov);
+  if (!wrap.clientHeight) return;
+  const style = getComputedStyle(field);
+  const W = field.clientWidth - 2 * parseFloat(style.paddingLeft);
+  const H = wrap.clientHeight - 2 * parseFloat(style.paddingTop);
+  const g = parseFloat(style.columnGap);
+  const w4 = Math.min(FIELD_MAX, (W - g * 3) / 4 * FIELD_TILT, (H - g) / 2 / CARD_RATIO * FIELD_TILT);
+  const dense = n > 8;
+  const w = Math.floor(dense ? Math.min(w4, (W - g * 4) / 5 * FIELD_TILT, H / ((2 * (1 - FIELD_OVERLAP_DENSE) + 1) * CARD_RATIO) * FIELD_TILT) : w4);
+  const cols = dense ? 5 : 4, rows = Math.max(1, Math.ceil(n / cols)), h = w * CARD_RATIO;
+  // まず段の隙間を詰め、それでも足りなければ上下を重ねる
+  const step = rows > 1 ? Math.min(h + g, (H - h) / (rows - 1)) : h + g;
+  const rowH = Math.min(h, step);
+  field.style.setProperty('--fit-cols', cols);
+  field.style.setProperty('--fit-w', w + 'px');
+  field.style.setProperty('--fit-rowh', rowH + 'px');
+  field.style.setProperty('--fit-gap', (step - rowH) + 'px');
+  field.style.setProperty('--fit-extra', (h - rowH) + 'px');
 }
-new ResizeObserver(() => fitField()).observe(document.querySelector('.fieldwrap'));
+new ResizeObserver(() => {
+  fitField();
+  placeHand();
+}).observe(document.querySelector('.fieldwrap'));
 function place(box, ids) {
   const want = ids.map((id) => cardEl(id));
   const held = box.id === 'handRow';
@@ -596,7 +593,6 @@ function chooseDeckCard(options) {
     choosingDeck = { options, resolve };
     showFieldChoices(options);
     $('deckTop').classList.add('deckPicking');
-    $('pv').innerHTML = `<span class="fieldPrompt">${uiIcon('cards')}めくりの場札を一枚</span>`;
     cardEl(options[0][0]).focus();
   });
 }
@@ -607,8 +603,7 @@ function renderPreview(S) {
   btn.disabled = true;
   $('player').dataset.state = ready ? 'sel' : S.phase === 'play' && !busy ? 'pick' : 'wait';
   if (!ready) {
-    pv.textContent = S.phase === 'opp' ? `${LORDS[Math.min(11, S.month)].name}の番…`
-      : busy ? '…' : S.phase === 'play' ? '手札を一枚' : '';
+    pv.textContent = '';
     return;
   }
   const options = HN.takeOptions(st, st.hand[sel]);
@@ -616,10 +611,7 @@ function renderPreview(S) {
   btn.hidden = options.length > 0;
   btn.disabled = btn.hidden;
 
-  const hint = options.length > 1 ? '合わせる場札を一枚'
-    : options[0]?.length === 3 ? '場札を押してまとめて取る'
-    : options.length ? '場札を押して合わせる' : '';
-  pv.textContent = hint;
+  pv.textContent = '';
   if (options.length > 1) return;
 
   const preview = HN.preview(st, sel);
@@ -639,17 +631,21 @@ function tapHand(id) {
   sel = i; SE.sel(); render();
   if (save.tut === 1 || save.tut === 2) { save.tut = 2; tutor(); }
 }
+$('bYaku').onclick = () => { if (busy || $('ov').classList.contains('on')) return; audio(); SE.sel(); showGuide(() => setOverlay(false), 'yaku'); };
 $('yk').onclick = e => {
   const b = e.target.closest('[data-yaku]'); if (!b || busy || $('ov').classList.contains('on')) return;
   SE.sel();
-  if (b.dataset.yaku === 'all') showGuide(() => setOverlay(false), 'yaku'); else yakuSheet(b.dataset.yaku);
+  yakuSheet(b.dataset.yaku);
 };
 $('bPlayCard').onclick = () => { if (!busy && st?.phase === 'play' && sel >= 0) playCard(sel); };
 document.addEventListener('keydown', e => {
   if (e.key !== 'Escape') return;
   if ($('cutin').classList.contains('on')) { $('cutin').querySelector('button').click(); return; }
   if ($('ov').classList.contains('on')) { $('ovc').firstElementChild?.__dismiss?.(); return; }
-  if (sel >= 0 && !busy) { sel = -1; render(); }
+  if (sel >= 0 && !busy) {
+    sel = -1; render();
+    if (save.tut === 2) { save.tut = 1; tutor(); }
+  }
 });
 // ---------- 札を出す演出 ----------
 // 合った札は止めずに、まとめて得点欄へ送る。
@@ -1672,12 +1668,14 @@ function tutor() {
   if (save.tut === 0) { save.tut = 1; }
   if (save.tut === 1) {
     const id = st.hand.find(h => HN.matchesOf(st, h).length);
-    say(id == null ? 'まずは手札を一枚選んでみましょう。' : '金の印が付いた手札は、場の札と合わせられます。', 3.8);
-    pointAt(cardEl(id ?? st.hand[0]));
+    const first = id ?? st.hand[0];
+    say(id == null ? '' : '金の印が付いた手札は、場の札と合わせられます。', 3.8);
+    pointAt(first == null ? null : cardEl(first));
   } else if (save.tut === 2) {
     const match = $('field').querySelector('.pickable');
-    say(match ? '金の縁を目印に、合わせる場札を押しましょう。' : '', 3.6);
-    pointAt(match || $('bPlayCard'));
+    const seal = $('bPlayCard');
+    say('');
+    pointAt(match || (seal.hidden ? null : seal));
   }
   else if (save.tut === 3) { say('主は手札を見せている。赤い印は主に取られる札', 3.6); pointAt($('lord')); setTimeout(() => { if (save.tut === 3) { pointAt(null); } }, 3600); }
   else if (save.tut === 4) { pointAt(null); say(`主は「${LORDS[0].yaku.map((k) => (k === 'sanko' ? '光' : k)).join('')}」の役だけを狙う。先に取ってじゃましよう`, 3.8); save.tut = 5; persist(); }

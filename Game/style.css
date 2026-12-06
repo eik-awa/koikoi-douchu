@@ -83,12 +83,8 @@ canvas, svg { display: block; }
 .legend .dangerMark::before { background: var(--danger); border-radius: 50%; }
 .fieldwrap { min-height: 0; display: grid; grid-template-columns: minmax(0,1fr) auto; background-image: repeating-linear-gradient(130deg,transparent 0 9px,#9dbaaa08 9px 10px); }
 .field {
-  --card-width: clamp(34px,calc((100% - 15px) / 4),76px);
-  padding: 8px 5px; min-width: 0; overflow: auto; overscroll-behavior: contain; align-content: safe center;
-  display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: center; gap: 5px;
+  min-width: 0;
 }
-.field[data-dense] { --card-width: clamp(29px,17%,59px); }
-.field .card { width: var(--card-width); }
 .deck {
   display: grid; align-content: center; justify-items: center; gap: 4px; padding: 4px 5px;
   min-width: 48px; background: #0f221c61; color: #fae9ca; border-left: 1px solid #7e917b63; font-size: 10px; white-space: nowrap;
@@ -120,9 +116,7 @@ canvas, svg { display: block; }
 .caps .card { width: 15px; margin-left: -8px; }
 .caps .gl + .card { margin-left: 0; }
 .player { min-width: 0; padding: 4px 6px 5px; background: #e9d7b6; border: 1px solid #a4815d; border-radius: 10px; }
-.playerHead { display: flex; justify-content: space-between; gap: 4px; font-size: 11px; padding: 0 2px; }
 .hand { display: flex; justify-content: center; align-items: center; gap: 4px; min-height: 45px; padding: 5px 2px 7px; }
-.hand .card { width: min(52px,calc((100% - 4px * (var(--hand-size, 8) - 1)) / var(--hand-size, 8))); }
 #playControls { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 5px; align-items: center; }
 #say, #banner, #hand { position: absolute; display: none; pointer-events: none; z-index: 24; }
 #say { top: 127px; left: 50%; transform: translateX(-50%); width: max-content; max-width: 92%; padding: 6px 10px; border: 1px solid #d9bc83; border-radius: 8px; color: #fff0d8; background: #192b26ee; font-size: 13px; text-align: center; }
@@ -202,8 +196,6 @@ canvas, svg { display: block; }
 }
 @media (min-width: 660px) {
   #app { padding-inline: 18px; gap: 8px; }
-  .field { --card-width: clamp(50px,12%,74px); gap: 8px; }
-  .field[data-dense] { --card-width: clamp(43px,10%,60px); }
   .deck { min-width: 92px; }
   .deck .card { width: 61px; }
   .hand .card { width: 56px; }
@@ -215,8 +207,6 @@ canvas, svg { display: block; }
 /* ===== 2026-12-03 操作しやすさと、数字が育つ気持ちよさ =====
    押すのは手札と「出す」だけ。手札は2段で大きく、取れる札は金色に光らせる。 */
 #app { grid-template-rows: auto auto minmax(150px,1fr) auto auto; }
-.field { --card-width: clamp(34px,calc((100% - 20px) / 5),64px); }
-.field[data-dense] { --card-width: clamp(29px,15%,54px); }
 .deck .card { width: clamp(36px,10vw,52px); }
 /* 得点: 今の文/目標 と あと何文 */
 .scoreBar { align-items: center; }
@@ -350,25 +340,7 @@ canvas, svg { display: block; }
   box-shadow: inset 0 0 0 1px #e2b87581, inset 0 0 0 4px #131d19b3, inset 0 8px 22px #1011093b, 0 6px 16px #0009;
 }
 .fieldwrap { background: none; border-radius: 16px; }
-.field { gap: 8px 6px; padding: 12px 6px; }
 .field .card { transform: rotate(var(--tilt,0deg)); box-shadow: 0 3px 6px #0007; }
-@media (max-width: 659px), (min-width: 600px) and (max-height: 520px) {
-  .fieldwrap { container-type: size; }
-  .field {
-    --card-width: min(64px, calc((100% - 18px) / 4));
-    --field-cell: min(var(--card-width), max(var(--field-min, 32px), calc((100cqh - var(--field-clearance, 28px)) * .625 / var(--field-rows, 2))));
-    padding: 8px 6px;
-  }
-  .field:has(> .card:nth-child(5)) { display: grid; grid-template-columns: repeat(4, var(--field-cell)); }
-  .field[data-dense]:has(> .card:nth-child(5)) {
-    --card-width: min(55px, calc((100% - 24px) / 5));
-    grid-template-columns: repeat(5, var(--field-cell));
-  }
-  .field:has(> .card:nth-child(5)) .card { width: 100%; }
-}
-@media (max-width: 659px) {
-  .hand { grid-template-columns: repeat(var(--cols, 4), minmax(0, 64px)); }
-}
 .card.danger::after { width: 5px; height: 5px; bottom: 4px; right: 4px; background: #c66b5d; box-shadow: 0 0 0 1px #371e2099; }
 .deck { background: #0e181034; border-left: 1px solid #cfb47e4d; border-radius: 0 16px 16px 0; color: #f7e6c4; }
 .deck .slot { position: relative; }
@@ -394,7 +366,6 @@ canvas, svg { display: block; }
 .yk button.near { background: #f6d6a0; box-shadow: inset 0 0 0 1px #c98a2a; }
 .yk button.done { background: var(--shu); color: #fff; }
 .yk button.done b { color: #ffe9a8; }
-.yk button.all { background: none; color: #7a6a58; text-decoration: underline; text-underline-offset: 3px; }
 /* 手札: 木の盆 */
 .player {
   border: 0; border-radius: 12px 12px 8px 8px; padding: 4px 8px 8px;
@@ -404,7 +375,6 @@ canvas, svg { display: block; }
     #69482f;
   box-shadow: inset 0 1px #d6ad6d, inset 0 0 0 1px #e4ba6d53, inset 0 -3px #0004, 0 -2px 10px #0006;
 }
-.playerHead { justify-content: flex-end; color: #f1dcb6; min-height: 12px; }
 .hand .card { box-shadow: 0 4px 8px #0007; }
 .hand .card.sel { outline: 1.5px solid #fff0c4; outline-offset: 2px; transform: translateY(-3px); z-index: 1; }
 #say { background: var(--washi); color: var(--sumi); border: 0; box-shadow: 0 4px 12px #0008; font-weight: 700; border-radius: 6px; }
@@ -727,7 +697,6 @@ canvas, svg { display: block; }
 .teaIconTool > .uiInk { width: 24px; height: 24px; }
 .teaIconTool small .uiInk { width: 13px; height: 13px; }
 .teaJourney > .uiInk { width: 23px; height: 23px; }
-.pv .fieldPrompt { display: inline-flex; align-items: center; gap: 5px; }
 .field .card.pickable { cursor: pointer; outline: 1.5px solid #e5be80; outline-offset: 1px; }
 .field .card.pickable:focus-visible { outline: 2px solid #fff7cf; outline-offset: 2px; }
 .deckPicking .card { outline: 1.5px solid #e5be80; outline-offset: 1px; }
@@ -851,11 +820,6 @@ canvas, svg { display: block; }
   #app { min-height: 0; grid-template-rows: auto auto minmax(0,1fr) auto auto; gap: 4px; }
   .lord .face { width: 52px; height: 52px; }
   #lordHand .card { width: clamp(18px, 5.2vw, 23px); }
-  .field {
-    --field-min: 28px;
-    --field-clearance: 24px;
-    padding: 6px; row-gap: 5px;
-  }
   .hand {
     grid-template-columns: repeat(var(--cols, 4), minmax(0, clamp(34px, 8.05dvh, 52px)));
     gap: 5px 6px; padding: 8px 2px 4px;
@@ -877,13 +841,6 @@ canvas, svg { display: block; }
   .lord .face { width: 46px; height: 46px; }
   .lh .card { width: clamp(17px, 3vw, 24px); }
   .table { grid-area: table; }
-  .field {
-    --card-width: min(62px, calc((100% - 18px) / 4));
-    --field-min: 27px;
-    --field-clearance: 24px;
-    padding: 6px; gap: 5px 6px;
-  }
-  .field[data-dense]:has(> .card:nth-child(5)) { --card-width: min(52px, calc((100% - 24px) / 5)); }
   .deck { min-width: 44px; }
   .deck .card { width: clamp(31px, 6.2vw, 49px); }
   .me { grid-area: score; padding-block: 4px; gap: 2px; min-height: 0; }
@@ -1154,13 +1111,68 @@ canvas, svg { display: block; }
 .teaHelp { max-height: 80dvh; }
 .teaHelp .teaSheet { padding-top: 14px; }
 
-/* 場札は fitField(app.js)が選んだ列の数と幅で並べる(2026-12-06) */
-#field[data-fit] {
-  display: grid; grid-template-columns: repeat(var(--fit-cols), var(--fit-w));
-  justify-content: center; align-content: center; gap: 6px; overflow: hidden;
+/* ===== 2026-12-06 その4 対戦画面の整理 ===== */
+#app { grid-template-rows: auto auto minmax(0,1fr) auto auto; }
+#field {
+  display: grid; grid-template-columns: repeat(var(--fit-cols, 4), var(--fit-w, 0px)); grid-auto-rows: var(--fit-rowh);
+  justify-content: center; align-content: center; gap: var(--fit-gap, 0px) var(--fit-column-gap);
+  --fit-column-gap: 6px; /* 【場札の左右の間隔】 */
+  --fit-pad-x: 6px; /* 【場札の左右の余白】 */
+  --fit-pad-y: 8px; /* 【場札の上下の余白】 */
+  padding: var(--fit-pad-y) var(--fit-pad-x) calc(var(--fit-pad-y) + var(--fit-extra, 0px)); overflow: hidden;
 }
-#field[data-fit] .card { width: var(--fit-w); }
-#field[data-overlap] { row-gap: 0; }
-#field[data-overlap] .card { margin-bottom: calc(var(--fit-w) * 1.6 * var(--fit-ov) * -1); }
-/* どの札も下を重ねるので、最後の行が重ねた分だけ下に余白を取る */
-#field[data-overlap] { padding-bottom: calc(8px + var(--fit-w) * 1.6 * var(--fit-ov)); }
+#field .card { width: var(--fit-w); margin: 0; align-self: start; }
+
+/* 山札や主の手札が減っても、卓の縦横の寸法を保つ */
+.deck {
+  --deck-card-width: clamp(36px, 10vw, 52px); /* 【山札の幅】 */
+  width: calc(var(--deck-card-width) + 11px); /* 【山札の両側の余白と境界線を含む幅】 */
+}
+.deck .slot .card { width: var(--deck-card-width); }
+.lord { position: relative; --lord-card-width: clamp(22px, 6vw, 34px); /* 【主の手札の幅】 */ }
+.lh { height: calc(var(--lord-card-width) * 1.6); }
+.lh .card { width: var(--lord-card-width); }
+.quirkNote { position: absolute; bottom: 100%; z-index: 2; }
+
+.top .res { flex-wrap: nowrap; }
+.rbtnText { font: 800 15px/1 var(--serif); } /* 【役ボタンの文字の大きさ】 */
+.scoreBar { height: 36px; } /* 【得点と月のお題の行の高さ】 */
+.scoreStatus { white-space: nowrap; overflow: hidden; }
+.yk { height: 26px; } /* 【役の進み具合の行の高さ】 */
+.yk button { align-items: center; }
+
+.player {
+  --hand-card-width: min(62px, 7dvh); /* 【手札の幅】 */
+  --hand-row-height: calc(var(--hand-card-width) * 1.6);
+  padding: 4px 8px; /* 【手札の盆の上下・左右の余白】 */
+}
+.hand {
+  grid-template-columns: repeat(var(--cols, 4), minmax(0, var(--hand-card-width)));
+  grid-template-rows: repeat(2, var(--hand-row-height)); /* 【手札の段数】 */
+  align-items: start; gap: 5px 6px; /* 【手札の上下・左右の間隔】 */
+  padding: 5px 2px 2px; /* 【手札の上・左右・下の余白】 */
+}
+#playControls {
+  height: 32px; min-height: 0; margin-top: 0; /* 【場に置く操作行の高さ】 */
+}
+.pv { min-height: 0; white-space: nowrap; overflow: hidden; }
+.playForecast { overflow: hidden; text-overflow: ellipsis; }
+#playControls .playSeal { min-height: 32px; padding-block: 3px; } /* 【場に置くボタンの高さと上下の余白】 */
+
+@media (max-width: 390px) { /* 【ヘッダーを詰める画面幅】 */
+  .top { gap: 4px; } /* 【ヘッダー内の間隔】 */
+  .top .res { flex-direction: column; align-items: end; }
+  .goal { padding-inline: 6px; } /* 【目標の左右の余白】 */
+}
+@media (max-width: 659px) and (max-height: 650px) {
+  .lord { --lord-card-width: clamp(18px, 5.2vw, 23px); /* 【背の低い縦画面での主の札の幅】 */ }
+}
+@media (min-width: 600px) and (max-height: 520px) {
+  #app { grid-template-rows: auto auto minmax(0,1fr); }
+  .lord { --lord-card-width: clamp(17px, 3vw, 24px); /* 【横画面での主の札の幅】 */ }
+  .deck { --deck-card-width: clamp(31px, 6.2vw, 49px); /* 【横画面での山札の幅】 */ }
+  .player {
+    --hand-card-width: min(57px, 12dvh); /* 【横画面での手札の幅】 */
+    grid-template-rows: minmax(0,1fr) auto;
+  }
+}
