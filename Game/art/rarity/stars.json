@@ -1,0 +1,12 @@
+{
+  "説明": "2026-12-06 に codex の画像生成で作った珍しさの星(★1〜★4)。取り込みは import_stars.py",
+  "size": "1024x1024",
+  "alpha": true,
+  "style": "One small rarity star icon for an original Japanese flower-card (hanafuda) game shop UI. A single chunky five-pointed star with softly rounded points, glossy lacquer and gold, slight bevel and a small highlight, thin dark outline so it reads at 14 pixels on both light paper and dark wood. Japanese craft feel (like a lacquer inlay or a family crest charm), not a cartoon, not a flat emoji. Centered with 8 percent margin on a fully transparent background (true alpha PNG). No text, no numbers, no border, no frame, no shadow on the background. Star:",
+  "items": {
+    "r1": "pale natural cedar wood (white wood) with warm brown grain and a thin gold rim, humble",
+    "r2": "vermilion red lacquer with a gold rim, refined",
+    "r3": "deep purple lacquer with a gold rim and a faint gold flower pattern, precious",
+    "r4": "solid shining gold leaf with a small sparkle glint and a faint golden glow, treasure"
+  }
+}

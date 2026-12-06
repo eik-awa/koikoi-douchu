@@ -68,7 +68,8 @@ const lordImg = nn => `art/${st?.diff === 'oni' ? 'lords-oni' : 'lords'}/${nn}.w
 const windArt = key => key ? `<img class="windArt" src="art/winds/${key}.webp" width="768" height="512" alt="" onerror="this.remove()">` : '';
 // 珍しさ: 星の数(★1〜★4)とお盆の色(白木・朱・紫・金)
 const rarOf = key => CHARMS[key]?.rar || 1;
-const rarStars = r => '★'.repeat(r);
+// 星は絵(art/rarity/star-r1〜r4.webp。珍しさごとに白木・朱・紫・金)を数だけ並べる
+const rarStars = r => `<span class="rarStars" role="img" aria-label="星${r}つ">${`<img src="art/rarity/star-r${r}.webp" width="16" height="16" alt="">`.repeat(r)}</span>`;
 const rarName = key => rarStars(rarOf(key));
 const RAR_INFO = [null,
   { often: 'よく並ぶ', what: '文や小判を足す' },
@@ -619,7 +620,7 @@ $('bPlayCard').onclick = () => { if (!busy && st?.phase === 'play' && sel >= 0) 
 document.addEventListener('keydown', e => {
   if (e.key !== 'Escape') return;
   if ($('cutin').classList.contains('on')) { $('cutin').querySelector('button').click(); return; }
-  if ($('ov').classList.contains('on')) { $('bGuideBack')?.click(); return; }
+  if ($('ov').classList.contains('on')) { $('ovc').firstElementChild?.__dismiss?.(); return; }
   if (sel >= 0 && !busy) { sel = -1; render(); }
 });
 // ---------- 札を出す演出 ----------
@@ -987,7 +988,7 @@ function yakuSheet(key) {
   const where = id => st.caps.includes(id) ? ['got', '取った'] : st.field.includes(id) ? ['field', '場'] : st.hand.includes(id) ? ['hand', '手札'] : st.ocaps.includes(id) ? ['lord', '主が取った'] : st.opp.includes(id) ? ['lordhand', '主の手札'] : ['deck', '山'];
   const ids = info.ids();
   const box = $('ovc'); box.className = 'box yakuBox';
-  box.innerHTML = `<div class="guideHeading"><h2>${info.name}</h2><button class="btn2" id="bSheetBack">閉じる</button></div>
+  box.innerHTML = `<div class="guideHeading"><h2>${info.name}</h2><button class="closeX" id="bSheetBack" aria-label="閉じる" title="閉じる">×</button></div>
     <img class="yakuSheetArt" src="art/effects/yaku-${key}.webp" alt="" width="640" height="360">
     <p class="yakuDesc">${info.desc}　<b>${info.pts}</b></p>
     ${p ? `<p class="yakuNow">いま <b>${Math.min(p.have, p.need)}/${p.need}</b>${p.have >= p.need ? ' できている！' : ` あと${p.need - p.have}枚`}</p>` : ''}
@@ -995,6 +996,7 @@ function yakuSheet(key) {
   for (const f of box.querySelectorAll('.whereGrid figure')) { const id = +f.dataset.id, c = cardCanvas(id, 46, 74); f.querySelector('span').replaceWith(c); }
   setOverlay(true);
   $('bSheetBack').onclick = () => setOverlay(false);
+  dismissible(() => setOverlay(false));
 }
 // 遊び方の「役」: 札の絵つきで
 function yakuGuideHtml() {
@@ -1015,6 +1017,16 @@ function afterPhase(ev = []) {
 }
 
 let overlaySource;
+// 閉じられる画面: 周りの暗い所をタップ(または Esc)で閉じる。中身を描き直すと自然に外れる(印は中身の先頭の要素に付ける)
+function dismissible(close) {
+  const head = $('ovc').firstElementChild; if (!head) return;
+  head.__dismiss = close; head.dataset.dismiss = '';
+}
+$('ov').addEventListener('click', e => {
+  if (e.target !== $('ov')) return;
+  const close = $('ovc').firstElementChild?.__dismiss;
+  if (close) { SE.sel(); close(); }
+});
 function setOverlay(open) {
   stopAward?.(); stopAward = null;
   const ov = $('ov'), box = $('ovc'), wasOpen = ov.classList.contains('on');
@@ -1682,7 +1694,7 @@ function showGuide(back, tab = 'play', filter = 'all') {
   }) : PLAY_GUIDE;
   const box = $('ovc');
   box.className = back === showHome ? 'box homeGuide' : 'box';
-  box.innerHTML = `<div class="guideDock"><div class="guideHeading"><h2>花札の手引き</h2><button class="btn2" id="bGuideBack">戻る</button></div><div class="guideNav">
+  box.innerHTML = `<div class="guideDock"><div class="guideHeading"><h2>花札の手引き</h2><button class="closeX" id="bGuideBack" aria-label="閉じる" title="閉じる">×</button></div><div class="guideNav">
     ${[['play','遊び方'],['cards','札一覧'],['yaku','役'],['charms','お守り'],['winds','旅の風']].map(([id, label]) => `<button class="btn2" data-guide="${id}" aria-pressed="${id === tab}">${label}</button>`).join('')}
     </div>${tab === 'charms' ? `<div class="guideFilters">${Object.entries({ all: 'すべて', ...CHARM_KIND }).map(([id, label]) =>
       `<button class="btn2" data-filter="${id}" aria-pressed="${filter === id}">${id === 'all' ? '' : kindIcon(id)}${label}</button>`).join('')}</div>` : ''}</div>
@@ -1713,12 +1725,14 @@ function showGuide(back, tab = 'play', filter = 'all') {
   box.querySelectorAll('[data-filter]').forEach(button => button.onclick = () => showGuide(back, tab, button.dataset.filter));
   $('bGuideBack').onclick = back;
   setOverlay(true);
+  dismissible(back);
   box.querySelector('[data-filter][aria-pressed="true"],[data-guide][aria-pressed="true"]')?.focus({ preventScroll: true });
 }
 function showLicense() {
   const box = $('ovc');
   box.className = 'box';
   box.innerHTML = `<h2>ライセンス</h2><p>Zen Old Mincho(SIL Open Font License 1.1)</p><pre class="licenseText">読み込み中…</pre><button class="btn2" id="bLicBack">もどる</button>`;
+  dismissible(showHome);
   $('bLicBack').onclick = showHome;
   fetch('art/fonts/OFL-ZenOldMincho.txt').then(r => r.text()).then(t => { const el = box.querySelector('.licenseText'); if (el) el.textContent = t; })
     .catch(() => { const el = box.querySelector('.licenseText'); if (el) el.textContent = '読み込めませんでした'; });
@@ -1781,7 +1795,7 @@ function showCollection(tab = 'cards') {
   const available = unlockedRewards();
   const cycle = Math.max(save.bestCycleReached || 0, save.bestCycle || 0, Math.ceil(save.best / 12));
   box.innerHTML = `<div class="guideDock">
-    <div class="guideHeading"><h2>図鑑</h2><button class="btn2" id="bCollectionBack">戻る</button></div>
+    <div class="guideHeading"><h2>図鑑</h2><button class="closeX" id="bCollectionBack" aria-label="閉じる" title="閉じる">×</button></div>
     <div class="guideNav" role="group" aria-label="つづりの切り替え">${COLLECTION_BOOKS.map(book =>
       `<button class="btn2" data-book="${book.id}" aria-pressed="${book.id === tab}">${book.name}<small>${collectedIn(book)}/${book.keys.length}</small></button>`).join('')}</div>
     </div>
@@ -1834,6 +1848,7 @@ function showCollection(tab = 'cards') {
       : `<p>${tab === 'yaku' ? 'まだ役を作っていない' : 'まだお守りを買っていない'}</p>`;
   }
   $('bCollectionBack').onclick = () => { showHome(); $('bCollection').focus(); };
+  dismissible(() => $('bCollectionBack').click());
   for (const button of box.querySelectorAll('[data-book]')) button.onclick = () => {
     showCollection(button.dataset.book);
     box.querySelector('[data-book][aria-pressed="true"]').focus({ preventScroll: true });

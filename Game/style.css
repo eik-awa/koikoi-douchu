@@ -1109,3 +1109,33 @@ canvas, svg { display: block; }
 .gShow { position: relative; display: block; width: 120px; height: 96px; border-radius: 6px; background: #3a2720; overflow: hidden; }
 .gShow .charmShowcase { --display-floor: 80%; --display-standard: 70px; --display-seating: 1px; --display-rest-width: 104px; }
 .gArt .charmLegend { width: 100%; text-align: left; }
+
+/* 閉じるボタンと、周りをタップして閉じる(2026-12-06) */
+.closeX, .teaClose {
+  position: relative; flex: none; display: grid; place-items: center;
+  width: 46px; height: 46px; min-height: 46px; padding: 0; border-radius: 50%;
+  border: 1px solid #e5bb8a; background: radial-gradient(circle at 50% 35%, #5a3a2e, #2a1a17); color: #ffe7b0;
+  font: 700 26px/1 var(--sans); box-shadow: 0 0 0 2px #f5c75a55, 0 3px 8px #1a0e0c88; cursor: pointer;
+}
+.closeX::after, .teaClose::after { content: ''; position: absolute; inset: -8px; border-radius: 50%; } /* 押せる範囲を広げる */
+.closeX:active, .teaClose:active { transform: scale(.94); }
+.teaClose { position: absolute; top: 8px; right: 8px; z-index: 3; }
+.guideHeading .closeX { margin-inline-start: auto; }
+#ov:has(> #ovc > [data-dismiss]) { padding: max(40px, env(safe-area-inset-top)) 14px max(46px, env(safe-area-inset-bottom)); cursor: pointer; }
+#ov:has(> #ovc > [data-dismiss]) > #ovc { cursor: auto; }
+#ov:has(> #ovc > [data-dismiss])::after {
+  content: 'まわりをタップで閉じる'; position: absolute; left: 0; right: 0; bottom: max(14px, calc(env(safe-area-inset-bottom) + 6px));
+  text-align: center; color: #f3dfb8cc; font: 700 12px/1 var(--sans); letter-spacing: .08em; pointer-events: none;
+}
+.teaHelp { max-height: calc(100dvh - 96px); }
+.teaDetail::backdrop { cursor: pointer; }
+
+/* 珍しさの星(絵) */
+.rarStars { display: inline-flex; align-items: center; gap: 0; vertical-align: middle; line-height: 0; }
+.rarStars img { width: 15px; height: 15px; margin-inline: -1px; filter: drop-shadow(0 1px 1px #2a161299); }
+.rarBadge { padding: 1px 4px; }
+.rarBadge.r1, .rarBadge.r2, .rarBadge.r3, .rarBadge.r4 { box-shadow: none; }
+.teaTile > .rarBadge { padding: 2px 3px; background: #2a1a17cc; border-color: #c9a06a88; }
+.rarBadge, .rarBadge.r1, .rarBadge.r2, .rarBadge.r3, .rarBadge.r4 { background: none; border-color: transparent; padding: 0 2px 0 0; }
+.teaTile > .rarBadge { padding: 2px 4px; border-radius: 8px; background: #2a1a17d9; border: 1px solid #c9a06a88; }
+.rarStars img { width: 16px; height: 16px; }
