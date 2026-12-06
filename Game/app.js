@@ -29,12 +29,14 @@ let lastRewardAt = 0;
 function watchAd(name, onDone) {
   let finished = false;
   const end = ok => { if (finished) return; finished = true; clearTimeout(guard); if (master) master.gain.value = 0.55; if (ok) lastRewardAt = Date.now(); onDone(ok); };
-  const guard = setTimeout(() => end(false), 120000);
+  // 見張り(ネイティブから返事が来ないときの保険)。広告が始まったら止める。再生時間まで数えると、
+  // 長い動画を最後まで見ている最中に打ち切られ、ごほうびが付かない(深海戦航で実際に起きた)。
+  let guard = setTimeout(() => end(false), 120000);
   if (FAKE_ADS) { if (master) master.gain.value = 0; setTimeout(() => end(true), 1500); return; }
   try {
     window.adBreak({ type: 'reward', name,
       beforeReward(show) { show(); },
-      beforeAd() { if (master) master.gain.value = 0; },
+      beforeAd() { clearTimeout(guard); guard = null; if (master) master.gain.value = 0; },
       adViewed() { end(true); },
       adBreakDone() { end(false); } });
   } catch (e) { end(false); }
