@@ -36,7 +36,7 @@ struct ContentView: View {
 
             // アプリスイッチャーのスクリーンショットにゲーム画面を映さない
             if scenePhase != .active {
-                Color.gameBackground.ignoresSafeArea()
+                SplashView().ignoresSafeArea()
             }
         }
         .animation(.easeOut(duration: 0.5), value: gameReady)
@@ -51,31 +51,15 @@ struct ContentView: View {
 
 // MARK: - Splash Screen
 
+/// 起動画面(Info.plist の UILaunchScreen)と同じ絵を同じ位置に出し、継ぎ目なくゲームへ切り替える。
 struct SplashView: View {
     var body: some View {
         ZStack {
-            Color.gameBackground.ignoresSafeArea()
-            if let image = Bundle.main.appIcon {
-                Image(uiImage: image)
-                    .resizable()
-                    .scaledToFit()
-                    .frame(width: 110, height: 110)
-                    .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
-                    .shadow(color: .black.opacity(0.35), radius: 18)
-            }
+            Color.launchBackground.ignoresSafeArea()
+            Image("LaunchArt")
+                .resizable()
+                .frame(width: 200, height: 200)
         }
-    }
-}
-
-private extension Bundle {
-    /// アプリアイコン(appiconset は UIImage(named:) で取れないことがあるため Info.plist も辿る)。
-    var appIcon: UIImage? {
-        if let img = UIImage(named: "AppIcon") { return img }
-        guard let icons = infoDictionary?["CFBundleIcons"] as? [String: Any],
-              let primary = icons["CFBundlePrimaryIcon"] as? [String: Any] else { return nil }
-        if let name = primary["CFBundleIconName"] as? String, let img = UIImage(named: name) { return img }
-        if let files = primary["CFBundleIconFiles"] as? [String] { return files.reversed().compactMap { UIImage(named: $0) }.first }
-        return nil
     }
 }
 

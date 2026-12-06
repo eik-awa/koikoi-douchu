@@ -17,13 +17,9 @@ import StoreKit
 import UIKit
 import AVFoundation
 
-extension Color {
-    /// ゲームの背景色。スプラッシュ・広告枠の下地にも使う(Assets の LaunchBackground と同じ)。
-    static let gameBackground = Color("LaunchBackground")
-}
-extension UIColor {
-    static let gameBackground = UIColor(named: "LaunchBackground") ?? .black
-}
+// 色は Assets から Xcode が作る名前で使う:
+// .gameBackground(GameBackground。Game/style.css の body と同じ暗い緑。WebView と広告枠の下地)
+// .launchBackground(LaunchBackground。起動画面とスプラッシュの藍色。タイトルの絵の夜空)
 
 struct GameWebView: UIViewRepresentable {
     static let scheme = "gameapp"
