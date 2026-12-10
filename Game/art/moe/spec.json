@@ -121,5 +121,20 @@
         "An adult woman in warm ivory winter kimono with deep lilac obi holds a small branch of purple paulownia blossoms near her smile; upright purple clusters and prominent broad leaves, no bird"
       ]
     }
-  ]
+  ],
+  "heroines": {
+    "01": "a dignified shrine maiden (miko) in white kimono top and vermilion hakama with a sheer chihaya robe patterned with crane feathers; jet-black HIME-CUT hair (blunt straight bangs, straight side locks at the cheeks, very long straight hair tied low at the back with white paper and red-white mizuhiki cord); calm dignified gaze, red eyes-liner accent",
+    "02": "a small energetic teahouse waitress girl; bright HONEY-BLONDE hair in high TWIN TAILS tied with red plum-blossom ribbons; warbler-green kimono with a red apron and sleeves tied back; holding a skewer of plum-colored dango; big toothy grin",
+    "03": "a cheerful tipsy festival dancer, adult woman; fluffy wavy SAKURA-PINK long hair in a HALF-UP style with a big cherry blossom ornament; pale pink furisode with petal pattern; holding a folding fan and a red sake cup; rosy cheeks, eyes closed in a happy laugh",
+    "04": "a quiet mysterious night poet, adult woman; LAVENDER hair in ONE LONG THICK BRAID draped forward over her shoulder, wisteria hairpin, soft side-swept bangs; deep purple kimono with wisteria pattern; holding a poem strip; a small cuckoo perched on her finger; half-lidded calm smile",
+    "05": "a neat Taisho-era schoolgirl calligrapher; NAVY-BLUE hair in a short blunt BOB (okappa, chin length, straight bangs) with a big purple ribbon; arrow-feather (yagasuri) pattern kimono with purple hakama; holding a brush and a poem strip; proud confident smile",
+    "06": "a glamorous kabuki-theater star actress; CRIMSON-RED hair in TWO ROUND BUNS (odango) on each side with a huge peony hair ornament and dangling gold kanzashi; lavish red peony kimono; holding an open folding fan; playful wink; butterflies nearby",
+    "07": "an energetic mountain huntress girl, clearly feminine; COPPER-ORANGE hair in a SHORT SPIKY HIGH PONYTAIL with a red cord and a bush-clover sprig; light freckles; brown and pink bush-clover kimono with sleeves tied back by a red tasuki cord; hugging a cute striped baby boar; big energetic smile",
+    "08": "a serene mysterious moon-viewing storyteller, adult woman; SILVER-WHITE very long hair tied LOOSELY LOW at the nape with a rabbit-shaped silver hair ornament; navy kimono with silver moon and pampas pattern; gentle mysterious smile, glowing pale eyes",
+    "09": "an elegant mature sake-brewery proprietress; GOLDEN-BLONDE hair in an elaborate swept-up UPDO (yakaimaki) with chrysanthemum kanzashi; golden chrysanthemum kimono with dark brown obi; holding a red lacquer sake cup; graceful eyes half-closed",
+    "10": "a cool composed guardian of the sacred deer; MILK-TEA (light ash beige) hair in a SOFT WAVY SHORT BOB just above the shoulders, with small deer-antler hair ornaments and a maple leaf clip; maple-red kimono; looking back over her shoulder with a cool smug expression; a spotted sika deer beside her",
+    "11": "a beautiful, clearly FEMININE young woman who makes umbrellas in a rainy post town (soft feminine face, long eyelashes, glossy lips, slender neck, gentle curves, red hairpin); TEAL (blue-green) shoulder-length hair with FLIPPED-OUT ENDS and wispy bangs; willow-green kimono with rain stripe pattern and pink obi; carrying a big red paper umbrella; melancholic but strong-willed eyes; a swallow and a tiny frog nearby",
+    "12": "a majestic empress, the final boss; DEEP VIOLET hair styled in two large ornate LOOPS (court-style looped chignon) with a golden phoenix crown and long gold hair chains; layered gold, crimson and purple junihitoe robes; a phoenix spreading wings behind her; regal commanding gaze"
+  },
+  "note": "2026-12-10: Person cards show the month's heroine (same as art/lords NN). Prompts are built by ../lords/gen_2026-12-10.py (stage 'cards'), using the lord portrait as a reference."
 }

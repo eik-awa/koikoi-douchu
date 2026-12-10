@@ -61,12 +61,14 @@ const fmt = number => {
   return String(n);
 };
 const CHARM_KIND = { take: '札取り', points: '役・加点', mult: '掛け算', koi: 'こいこい', coin: '小判', rule: '決まり' };
-// お守りの種類の印(art/kinds)と、系統の紋(art/families)。鬼の難しさでは主が鬼の姿(art/lords-oni)
+// お守りの種類の印(art/kinds)と、系統の紋(art/families)。難しいでは主が本気の姿(art/lords-hard)、鬼では鬼の姿(art/lords-oni)
 const kindIcon = kind => `<img class="kindIcon" src="art/kinds/${kind}.webp" width="18" height="18" alt="" onerror="this.remove()">`;
 const FAM_NAME = { hikari: '光', tan: '短冊', tane: 'タネ', kasu: 'カス', cup: '盃', koi: 'こいこい', coin: '小判', lantern: '提灯', lord: '主封じ',
   season: '四季', shun: '旬', month: '月めぐり', field: '場札', take: '札取り', tempo: '手番', dual: '両取り', collect: '集め', yaku: '大役' };
 const famCrest = (fam, cls = 'famCrest') => fam ? `<img class="${cls}" src="art/families/${fam}.webp" width="24" height="24" alt="${FAM_NAME[fam] || ''}の系統" onerror="this.remove()">` : '';
-const lordImg = nn => `art/${st?.diff === 'oni' ? 'lords-oni' : 'lords'}/${nn}.webp?v=1`;
+const LORD_FOLDER = { hard: 'lords-hard', oni: 'lords-oni' }; // 難しい・鬼では主が本気の姿・鬼の姿
+const lordFolder = () => LORD_FOLDER[st?.diff] || 'lords';
+const lordImg = nn => `art/${lordFolder()}/${nn}.webp?v=2`;
 const windArt = key => key ? `<img class="windArt" src="art/winds/${key}.webp" width="768" height="512" alt="" onerror="this.remove()">` : '';
 // 珍しさ: 星の数(★1〜★4)とお盆の色(白木・朱・紫・金)
 const rarOf = key => CHARMS[key]?.rar || 1;
@@ -300,7 +302,7 @@ function renderLordFace(month) {
   const context = canvas.getContext('2d');
   context.setTransform(canvas.width / 46, 0, 0, canvas.height / 46, 0, 0);
   function repaint() {
-    if (canvas.dataset.month === tag) drawLordFace(context, month, repaint, st?.diff === 'oni' ? 'lords-oni' : 'lords');
+    if (canvas.dataset.month === tag) drawLordFace(context, month, repaint, lordFolder());
   }
   repaint();
 }
@@ -1071,6 +1073,8 @@ function setOverlay(open) {
 
 // ---------- 月の始めに主が顔を見せる ----------
 // 肖像・一言・狙う役(札の絵)だけ。文字は1行。どこを押しても始まる。
+// 月ごとの主の人物(二つ名)。絵の設定は art/lords/prompts.json
+const LORD_TITLE = ['初詣の巫女', '梅見茶屋の看板娘', '花見の宴の舞い手', '夜の歌詠み', '袴の女学生', '芝居小屋の花形', '山里の猟師の娘', '月見の語り部', '酒蔵の女将', '神鹿の守り人', '雨の宿場の傘屋', '宮中の女王'];
 const LORD_SAY = [
   '光る札を三枚。それだけあれば十分です',
   '赤い短冊、ひとつも渡しませんよ',
@@ -1092,6 +1096,7 @@ function lordEntrance(month, done) {
   box.className = 'box lordIntro';
   box.innerHTML = `<figure class="introPortrait"><img src="${lordImg(nn)}" alt="${L.name}" onerror="this.parentElement.classList.add('noimg')"></figure>
     <p class="introMonth">${MONTHS[m].name}${st.cycle ? `・${st.cycle + 1}巡` : ''}</p>
+    <p class="introTitle">${LORD_TITLE[m]}</p>
     <h2>${L.name}</h2>
     <p class="introSay">「${LORD_SAY[m]}」</p>
     <section class="introRule"><p class="introRuleHead">主があがれるのは、この役だけ</p><div class="introWants"></div><p class="introRuleNote">先に取ってじゃますれば、主はあがれない</p></section>
@@ -1689,7 +1694,7 @@ function tutor() {
 const gCards = ids => ids.map(id => `<span class="gCard" data-card="${id}"></span>`).join('');
 const PLAY_GUIDE = [
   ['目指すこと', '一月から十二月まで、月ごとに待つ主と勝負します。手札を出し切るまでに「目標の文」に届けば、その月は勝ちです。',
-    () => `<img class="gLord" src="art/lords/01.webp" alt="" width="64" height="64" onerror="this.remove()"><span class="gChip">目標 <b>2文</b></span><span class="gArrow">→</span><span class="gChip ok">勝ち</span>`],
+    () => `<img class="gLord" src="art/lords/01.webp?v=2" alt="" width="64" height="64" onerror="this.remove()"><span class="gChip">目標 <b>2文</b></span><span class="gArrow">→</span><span class="gChip ok">勝ち</span>`],
   ['札の取り方', '手札を1枚出し、同じ月の場札があれば2枚とも取ります。合う札がなければ、出した札は場に残ります。続けて山札が1枚めくられ、同じように合わせます。金色に光る手札は場札と合わせられるので、選んでから金の縁が付いた場札を押してください。札の月は「札一覧」で確かめられます。',
     () => `<figure><span class="gTag">手札</span>${gCards([4])}</figure><span class="gArrow">＋</span><figure><span class="gTag">場札</span>${gCards([6])}</figure><span class="gArrow">→</span><span class="gChip">梅どうしで<br>2枚とも取る</span>`],
   ['役で文を稼ぐ', '取った札で役がそろうと文が入り、役の一覧は「役」の項目に絵つきで並んでいます。その月の花の札（旬の札）は取るだけで1枚1文です。',
@@ -1697,7 +1702,7 @@ const PLAY_GUIDE = [
   ['あがる・こいこい', '役ができたら、あがるか、こいこいかを選びます。「あがる」は今の文で月を終え、「こいこい」は倍率を1上げて次の役を狙います。こいこいのあと、次の役ができないまま手札がなくなると0文です。目標に届いていないときは、こいこいしか選べません。',
     () => `<span class="gBtn">あがる<small>今の文で終える</small></span><span class="gBtn koi">こいこい<small>×1 → ×2</small></span>`],
   ['主のじゃまをする', '主は手札を見せていて、好きな役だけを狙います。狙う役と進み具合は上段に出ます。主がその役を作ると、その月は負けです。赤い印の場札は主が取れる札なので、先に取ってじゃましましょう。',
-    () => `<img class="gLord" src="art/lords/02.webp" alt="" width="64" height="64" onerror="this.remove()"><span class="gChip">鶯の主の狙い<br><b>赤短</b></span><span class="gArrow">→</span>${gCards([1])}<span class="gChip">先に取る</span>`],
+    () => `<img class="gLord" src="art/lords/02.webp?v=2" alt="" width="64" height="64" onerror="this.remove()"><span class="gChip">鶯の主の狙い<br><b>赤短</b></span><span class="gArrow">→</span>${gCards([1])}<span class="gChip">先に取る</span>`],
   ['文の計算', '最後の文は「役の文＋旬の札の文」に倍率を掛けたものです。倍率は1から始まり、こいこいのたびに上がります。お守りはこの文と倍率の両方を増やします。',
     () => `<span class="gFormula">( 役 <b>5</b> ＋ 旬 <b>2</b> ) × 倍率 <b>3</b> ＝ <b class="big">21文</b></span>`],
   ['勝ち・負け', '勝つと小判がもらえ、目標を大きく超えたときや月のお題を果たしたときは多くなります。負けたら提灯を1つ使って、同じ月をやり直します。提灯がなくなると旅は終わりです。',
@@ -1864,7 +1869,7 @@ function showCollection(tab = 'cards') {
   } else if (tab === 'lords') {
     page.className = 'collectionLords';
     page.innerHTML = LORDS.map((lord, i) => save.collection.lords[i]
-      ? `<figure><img src="art/lords/${String(i + 1).padStart(2, '0')}.webp" alt="" loading="lazy"><figcaption><b>${lord.name}</b><p>「${LORD_SAY[i]}」</p><small>${lord.quirk.label}</small></figcaption></figure>`
+      ? `<figure><img src="art/lords/${String(i + 1).padStart(2, '0')}.webp?v=2" alt="" loading="lazy"><figcaption><small class="lordTitle">${LORD_TITLE[i]}</small><b>${lord.name}</b><p>「${LORD_SAY[i]}」</p><small>${lord.quirk.label}</small></figcaption></figure>`
       : `<figure><span class="lordShadow" aria-hidden="true"></span><figcaption><b>${MONTHS[i].name}</b><p>まだ会っていない</p></figcaption></figure>`).join('');
   } else {
     const book = COLLECTION_BOOKS.find(item => item.id === tab);

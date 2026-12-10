@@ -1,15 +1,64 @@
 {
-  "型": "オリジナルの花札ゲームに出てくる「月の主」(その月の花札にすむ精)の肖像画を1枚。やわらかく可愛らしい日本のアニメ調、細く上品な線、あたたかいセル影、大きく表情のある目、伝統的な着物。背景は温かい象牙色に、ごく淡い和柄と、その月の花を大きく単純な形で。正方形、胸から上、顔は画面の中央にあり、丸く切り抜いても顔と頭の飾りが円の中に収まる。少ない色数で、小さく縮めても誰か分かるはっきりした形。文字・数字・枠・透かし・署名は入れない。既存の作品のキャラクターに似せない",
-  "01": "1月・松と鶴の主。白と翡翠色の振袖、背が高く凛とした大人の女性、黒髪をまとめて赤い丹頂の髪飾り、肩に白い鶴の羽の肩掛け。背景に松の枝と朱色の初日の出。落ち着いた微笑み",
-  "02": "2月・梅と鶯の主。明るく元気な小柄な少女、うぐいす色の着物に紅梅の模様、肩に丸い鶯がとまっている。背景に紅梅の枝。歯を見せて笑う",
-  "03": "3月・桜の主。花見の幕の前に座る、ほろ酔いで陽気な大人の女性、桜色の着物、手に朱塗りの盃。背景に満開の桜と紅白の幕。目を細めて楽しそう",
-  "04": "4月・藤と杜鵑の主。紫の藤の着物の、物静かで少し謎めいた女性、長い黒髪、藤の簪、指先にほととぎすがとまる。背景に垂れる藤の花と夜の三日月",
-  "05": "5月・菖蒲と八橋の主。紺と白の着物の、きちんとした真面目そうな若い女性、筆と短冊を持つ。背景に紫の菖蒲と木の橋。少し得意げな表情",
-  "06": "6月・牡丹と蝶の主。華やかな牡丹柄の赤い着物の、いたずらっぽい女性、髪に大きな牡丹、周りに二匹の蝶が舞う。背景に大輪の牡丹。片目をつむる",
-  "07": "7月・萩と猪の主。茶と萩色の着物の、快活ではっきり女性らしい若い娘、長い茶色の髪を高い位置で一つに結い、萩の髪飾りと赤い房、長いまつげ、たすきで袖をまとめ、小さな猪の子を抱く。背景に萩の花。元気な笑顔(2026-12-06 利用者の指摘で、男性に見えた初版から描き直し)",
-  "08": "8月・芒と月の主。濃紺の着物に銀の月模様の、静かで神秘的な女性、銀色の長い髪。背景に大きな満月と芒の野。月明かりに照らされている",
-  "09": "9月・菊と盃の主。黄金色の菊の着物の、気品ある年長の女性、手に菊の花びらが浮かぶ盃。背景に黄色い大輪の菊。おだやかに目を伏せる",
-  "10": "10月・紅葉と鹿の主。紅葉色の着物の、すまして振り向く女性、頭に小さな鹿の角の飾り、隣に鹿。背景に赤と橙の紅葉",
-  "11": "11月・柳と雨の主。番傘を差した、雨に濡れた柳色の着物の女性、足元を燕が飛ぶ。背景に柳と細い雨。物憂げで強そうな目",
-  "12": "12月・桐と鳳凰の主。金と朱と紫の豪華な十二単ふうの着物の、堂々とした女王のような女性、背後に翼を広げた鳳凰。背景に桐の花。最後の相手らしい迫力"
+ "型": "オリジナルの花札ゲームに出てくる「月の主」(その月の花札にすむ精)の肖像画を1枚。やわらかく可愛らしい日本のアニメ調、細く上品な線、あたたかいセル影、大きく表情のある目、伝統的な着物。月ごとに髪の色と髪型を変え、遠目でも誰か分かるようにする。背景は温かい象牙色に、ごく淡い和柄と、その月の花を大きく単純な形で。正方形、胸から上、顔は画面の中央にあり、丸く切り抜いても顔と頭の飾りが円の中に収まる。少ない色数で、小さく縮めても誰か分かるはっきりした形。文字・数字・枠・透かし・署名は入れない。既存の作品のキャラクターに似せない",
+ "経緯": "2026-12-10 利用者の注文「黒髪のロングしかない。色んな髪色やボブなどの髪型も。月ごとにコンセプトを」で、12人を描き直した。札(art/moe)の人物も同じ月の主にそろえた。生成は gen_2026-12-10.py(codex の画像生成。主→本気の姿・鬼の姿・札の順に、主の絵を手本にする)",
+ "01": {
+  "二つ名": "初詣の巫女",
+  "人物": "白衣に緋袴の巫女、鶴の羽模様の千早。黒髪ぱっつんの姫カット、腰までのまっすぐな髪を檀紙と紅白の水引で束ねる。凛とした大人びた少女",
+  "指示": "a dignified shrine maiden (miko) in white kimono top and vermilion hakama with a sheer chihaya robe patterned with crane feathers; jet-black HIME-CUT hair (blunt straight bangs, straight side locks at the cheeks, very long straight hair tied low at the back with white paper and red-white mizuhiki cord); calm dignified gaze, red eyes-liner accent"
+ },
+ "02": {
+  "二つ名": "梅見茶屋の看板娘",
+  "人物": "蜂蜜色(明るい金茶)のツインテール、うぐいす色の着物に赤い前掛け、梅の三色団子。歯を見せて笑う小柄な娘",
+  "指示": "a small energetic teahouse waitress girl; bright HONEY-BLONDE hair in high TWIN TAILS tied with red plum-blossom ribbons; warbler-green kimono with a red apron and sleeves tied back; holding a skewer of plum-colored dango; big toothy grin"
+ },
+ "03": {
+  "二つ名": "花見の宴の舞い手",
+  "人物": "桜色(ピンク)のふわふわの長い髪をハーフアップ、桜色の振袖、扇と朱の盃。ほろ酔いで陽気な大人",
+  "指示": "a cheerful tipsy festival dancer, adult woman; fluffy wavy SAKURA-PINK long hair in a HALF-UP style with a big cherry blossom ornament; pale pink furisode with petal pattern; holding a folding fan and a red sake cup; rosy cheeks, eyes closed in a happy laugh"
+ },
+ "04": {
+  "二つ名": "夜の歌詠み",
+  "人物": "藤色(ラベンダー)の長い一本の三つ編みを肩から前へ垂らす、紫の着物、短冊と筆、指にほととぎす。物静かで謎めいた",
+  "指示": "a quiet mysterious night poet, adult woman; LAVENDER hair in ONE LONG THICK BRAID draped forward over her shoulder, wisteria hairpin, soft side-swept bangs; deep purple kimono with wisteria pattern; holding a poem strip; a small cuckoo perched on her finger; half-lidded calm smile"
+ },
+ "05": {
+  "二つ名": "袴の女学生",
+  "人物": "紺色の髪のぱっつんボブ(おかっぱ)、矢絣の着物に紫の袴、大きなリボン、筆と短冊。きちんとして少し得意げ",
+  "指示": "a neat Taisho-era schoolgirl calligrapher; NAVY-BLUE hair in a short blunt BOB (okappa, chin length, straight bangs) with a big purple ribbon; arrow-feather (yagasuri) pattern kimono with purple hakama; holding a brush and a poem strip; proud confident smile"
+ },
+ "06": {
+  "二つ名": "芝居小屋の花形",
+  "人物": "真紅の髪を左右のお団子(シニヨン)に、大きな牡丹の簪、華やかな赤い着物、扇子。いたずらっぽいウインク",
+  "指示": "a glamorous kabuki-theater star actress; CRIMSON-RED hair in TWO ROUND BUNS (odango) on each side with a huge peony hair ornament and dangling gold kanzashi; lavish red peony kimono; holding an open folding fan; playful wink; butterflies nearby"
+ },
+ "07": {
+  "二つ名": "山里の猟師の娘",
+  "人物": "赤銅色(オレンジがかった赤茶)の短めのポニーテール、そばかす、茶の着物にたすき掛け、猪の子を抱く。元気いっぱい",
+  "指示": "an energetic mountain huntress girl, clearly feminine; COPPER-ORANGE hair in a SHORT SPIKY HIGH PONYTAIL with a red cord and a bush-clover sprig; light freckles; brown and pink bush-clover kimono with sleeves tied back by a red tasuki cord; hugging a cute striped baby boar; big energetic smile"
+ },
+ "08": {
+  "二つ名": "月見の語り部",
+  "人物": "銀白の長い髪を低い位置でゆるく一つ結び、兎の髪飾り、濃紺に銀の月模様の着物。静かで神秘的",
+  "指示": "a serene mysterious moon-viewing storyteller, adult woman; SILVER-WHITE very long hair tied LOOSELY LOW at the nape with a rabbit-shaped silver hair ornament; navy kimono with silver moon and pampas pattern; gentle mysterious smile, glowing pale eyes"
+ },
+ "09": {
+  "二つ名": "酒蔵の女将",
+  "人物": "金色の髪を豪華な夜会巻き(まとめ髪)、菊の簪、黄金の菊の着物、盃。気品ある年長の女性",
+  "指示": "an elegant mature sake-brewery proprietress; GOLDEN-BLONDE hair in an elaborate swept-up UPDO (yakaimaki) with chrysanthemum kanzashi; golden chrysanthemum kimono with dark brown obi; holding a red lacquer sake cup; graceful eyes half-closed"
+ },
+ "10": {
+  "二つ名": "神鹿の守り人",
+  "人物": "亜麻色(ミルクティー色)のゆるふわショートボブ、小さな鹿の角の飾り、紅葉色の着物、すまして振り向く。隣に鹿",
+  "指示": "a cool composed guardian of the sacred deer; MILK-TEA (light ash beige) hair in a SOFT WAVY SHORT BOB just above the shoulders, with small deer-antler hair ornaments and a maple leaf clip; maple-red kimono; looking back over her shoulder with a cool smug expression; a spotted sika deer beside her"
+ },
+ "11": {
+  "二つ名": "雨の宿場の傘屋",
+  "人物": "青緑(ティール)の肩までの外ハネの髪、番傘、柳色の着物に雨の模様、物憂げで強い目。足元に燕と小さな蛙",
+  "指示": "a beautiful, clearly FEMININE young woman who makes umbrellas in a rainy post town (soft feminine face, long eyelashes, glossy lips, slender neck, gentle curves, red hairpin); TEAL (blue-green) shoulder-length hair with FLIPPED-OUT ENDS and wispy bangs; willow-green kimono with rain stripe pattern and pink obi; carrying a big red paper umbrella; melancholic but strong-willed eyes; a swallow and a tiny frog nearby"
+ },
+ "12": {
+  "二つ名": "宮中の女王",
+  "人物": "深い紫の髪を大きな輪の宮廷髷に結い金の冠、十二単、背後に鳳凰。堂々とした最後の相手",
+  "指示": "a majestic empress, the final boss; DEEP VIOLET hair styled in two large ornate LOOPS (court-style looped chignon) with a golden phoenix crown and long gold hair chains; layered gold, crimson and purple junihitoe robes; a phoenix spreading wings behind her; regal commanding gaze"
+ }
 }

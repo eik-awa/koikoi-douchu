@@ -93,7 +93,7 @@ const HanaCardArt = (() => {
     return null;
   }
 
-  const artworkUrl = id => `art/moe/${String(id).padStart(2, '0')}.webp?v=2`;
+  const artworkUrl = id => `art/moe/${String(id).padStart(2, '0')}.webp?v=3`;
   const loadArtwork = (id, repaint) => loadImage(artworkUrl(id), repaint);
 
   function oval(c, x, y, rx, ry, color, angle = 0) {
@@ -520,8 +520,8 @@ const HanaCardArt = (() => {
     oval(c, 23, 23, 22.5, 22.5, theme[2]);
     c.beginPath(); c.arc(23, 23, 20, 0, Math.PI*2); c.clip();
     c.fillStyle = theme[0]; c.fillRect(0,0,46,46);
-    // 主の肖像(art/lords/NN.webp、鬼の難しさでは art/lords-oni)。まだ無い月は、その月の札の絵で代える
-    const portraitUrl = `art/${folder}/${String(month + 1).padStart(2, '0')}.webp?v=1`;
+    // 主の肖像(art/lords/NN.webp、難しいでは art/lords-hard、鬼では art/lords-oni)。まだ無い月は、その月の札の絵で代える
+    const portraitUrl = `art/${folder}/${String(month + 1).padStart(2, '0')}.webp?v=2`;
     const portrait = loadImage(portraitUrl, repaint);
     const portraitState = artwork.get(portraitUrl)?.status;
     const motif = LORDS[month].animal;
