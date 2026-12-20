@@ -26,3 +26,7 @@ python3 art/moe/deck_art.py put 36 '/Users/awa/.codex/generated_images/01a22c69-
 ## 2026-12-10 の描き直し
 
 人物の札は、その月の主(`art/lords/NN.webp`)と同じ人物・同じ髪に描き直した。人物の設定は `spec.json` の `heroines` と `art/lords/prompts.json`。生成は `art/lords/gen_2026-12-10.py`(段階 `cards`)。花だけの札(3・7・11・15・19・23・27・31・35・39・43・46)は前の絵のまま。
+
+## 2026-12-21 黒・茶の髪の版に戻す
+
+利用者の注文「黒髪の画像に差し替えて」で、主・本気の姿・鬼の姿・人物の札を、12-06 までの版(黒・茶の髪)に戻した。9月の主は年配に見えたので若い女性に描き直したもの。上の 12-10 の台本(`gen_2026-12-10.py`)と `spec.json` の `heroines` は外した。
