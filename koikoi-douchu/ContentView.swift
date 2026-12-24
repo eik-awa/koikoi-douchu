@@ -10,6 +10,7 @@ import UIKit
 
 struct ContentView: View {
     @State private var gameReady = false
+    @ObservedObject private var trackingIntro = TrackingIntro.shared
     @Environment(\.scenePhase) private var scenePhase
 
     /// バナー枠を出すか(広告を設定済み、またはデバッグ端末でテストモード表示をするとき)。
@@ -34,12 +35,18 @@ struct ContentView: View {
                     .ignoresSafeArea()
             }
 
+            if trackingIntro.isPresented {
+                TrackingIntroView(onNext: trackingIntro.proceed)
+                    .transition(.opacity)
+            }
+
             // アプリスイッチャーのスクリーンショットにゲーム画面を映さない
             if scenePhase != .active {
                 SplashView(showsLoading: false).ignoresSafeArea()
             }
         }
         .animation(.easeOut(duration: 0.5), value: gameReady)
+        .animation(.easeOut(duration: 0.25), value: trackingIntro.isPresented)
         .onAppear { UIApplication.shared.isIdleTimerDisabled = true }
         .task {
             // 読み込みの知らせが届かなくても、スプラッシュで固まらないようにする

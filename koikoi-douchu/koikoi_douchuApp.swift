@@ -51,6 +51,8 @@ struct koikoi_douchuApp: App {
         ConsentManager.shared.requestConsentIfNeeded { resolved in
             Task {
                 try? await Task.sleep(nanoseconds: 500_000_000)
+                // まだ答えていない人には、何のための許可かを先に1画面で伝える。
+                await TrackingIntro.shared.presentIfNeeded()
                 await ATTrackingManager.requestTrackingAuthorization()
                 if resolved && ConsentManager.shared.canEnableAnalytics {
                     AppAnalytics.setCollectionEnabled(true)
