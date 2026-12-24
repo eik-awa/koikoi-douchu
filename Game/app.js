@@ -49,7 +49,7 @@ function maybeInterstitial(next) {
   if (master) master.gain.value = 0;
   window.nativeApp.interstitial(() => { if (master) master.gain.value = 0.55; next(); });
 }
-function persist() { if (save.tut > 0) trackOnce('tut_' + save.tut); try { save.run = st && ['draft', 'play', 'decide', 'shop', 'result', 'opp'].includes(st.phase) ? st : null; localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (e) { /* 保存できなくても遊べる */ } }
+function persist() { if (save.tut > 0) trackOnce('tut_' + save.tut); try { save.run = st && ['draft', 'play', 'decide', 'shop', 'result', 'opp', 'clear'].includes(st.phase) ? st : null; localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (e) { /* 保存できなくても遊べる */ } }
 const clone = (o) => JSON.parse(JSON.stringify(o));
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 // 大きな数は 万・億・兆・京 で縮める(桁が育つのが見えるように)
@@ -229,7 +229,9 @@ function musicMode() {
 }
 function music() {
   if (!save.sound || document.hidden || !AC || AC.state !== 'running') return;
-  const mode = musicMode(), season = mode === 'title' ? 0 : Math.floor(((st?.month) || 0) / 3);
+  // 十二か月をめぐりきったとき(clear)は month が 12 になる。季節は冬のままにする
+  // (以前は表の外を読んで例外になり、毎フレームの loop ごと止まって背景と曲が動かなくなった)
+  const mode = musicMode(), season = mode === 'title' ? 0 : Math.floor(Math.min(11, (st?.month) || 0) / 3);
   const cfg = SEASON_MUSIC[season], quiet = mode === 'shop';
   if (mode + season !== mMode) { mMode = mode + season; mStep = 0; }
   const step8 = 60 / (cfg.bpm * (quiet ? .8 : 1)) / 2;
@@ -1619,7 +1621,10 @@ function showEnding(done) {
 function showCycleClear() {
   const cyc = (st.cycle || 0) + 1;
   save.bestCycle = Math.max(save.bestCycle || 0, cyc);
-  const dk = diffKey(st); if (cyc === 1) save.clearBy[dk] = (save.clearBy[dk] || 0) + 1; persist();
+  // 途中で閉じて開き直すとこの画面をもう一度出すので、クリアの回数は1巡につき1回だけ数える
+  const dk = diffKey(st);
+  if (st.clearRecorded !== cyc) { st.clearRecorded = cyc; if (cyc === 1) save.clearBy[dk] = (save.clearBy[dk] || 0) + 1; }
+  persist();
   $('ovc').className = 'box resultBox won';
   $('ovc').innerHTML = `<h2>十二か月 めぐりきった！</h2><div class="sum big">${dk !== 'normal' ? `<span class="diffTag diff-${dk}">${HN.DIFFS[dk].name}</span> ` : ''}${cyc}巡目 クリア</div>
     <p>お守りと小判を持ったまま、次の巡へ進める。目標は ×${P.cycleGrow}。どこまで倍率を育てられるか。</p>
@@ -1944,13 +1949,16 @@ function boot() {
   bgResize();
   if (save.run && save.run.hand) {
     st = save.run;
-    if (st.phase !== 'draft' && st.phase !== 'shop') rememberLord();
-    render();
+    if (!['draft', 'shop', 'clear'].includes(st.phase)) rememberLord();
+    // clear のときは month が 12(主のいない月)なので盤を描かない。遊んでいるときも、この画面の
+    // あいだは盤を描き直さず、次の巡の茶屋(showShop)で描く
+    if (st.phase !== 'clear') render();
     if (st.phase === 'draft') showOpening();
     else if (st.phase === 'decide') showDecide();
     else if (st.phase === 'opp') oppTurn();
     else if (st.phase === 'result') showMonthResult();
     else if (st.phase === 'shop') showShop();
+    else if (st.phase === 'clear') showCycleClear(); // 十二か月をめぐりきった画面で閉じたとき
   } else {
     render(HN.newRun());
     showHome();
