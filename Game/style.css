@@ -875,6 +875,19 @@ canvas, svg { display: block; }
 /* タイトルの下の小さなリンク */
 .titleLinks { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 14px; margin-top: 10px; }
 .titleLinks button { font-size: 12px; opacity: .7; text-decoration: underline; text-underline-offset: 3px; padding: 4px 2px; }
+.oa { display: block; width: 100%; text-align: left; padding: 10px 12px; background: #f4e1ba; border: 1px solid #c9a46a; border-radius: 9px; color: var(--ink); }
+.oa .oa-head { display: flex; align-items: center; gap: 10px; }
+.oa .oa-head img { width: 44px; height: 44px; border-radius: 9px; flex: none; }
+.oa .oa-name { display: block; font: 800 15px var(--serif); }
+.oa .oa-genre { display: block; font-size: 11.5px; color: var(--muted); }
+.oa .oa-catch { font-size: 13px; color: #8b4236; margin: 8px 0 5px; line-height: 1.5; }
+.oa .oa-body { display: flex; gap: 10px; align-items: flex-start; }
+.oa .oa-body.wide { display: block; }
+.oa .oa-points { flex: 1; display: flex; flex-direction: column; gap: 3px; }
+.oa .oa-points span { font-size: 12px; line-height: 1.6; color: var(--muted); }
+.oa .oa-shot { width: 76px; border-radius: 5px; flex: none; border: 1px solid #c9a46a; }
+.oa .oa-body.wide .oa-shot { display: block; width: 100%; margin-top: 8px; }
+.oa .oa-go { margin-top: 9px; text-align: center; font-size: 13px; color: #8b4236; border: 1px solid #c9a46a; border-radius: 6px; padding: 6px 0; }
 .licenseText { white-space: pre-wrap; font: 11px/1.5 ui-monospace, monospace; max-height: 55vh; overflow: auto; text-align: left; margin: 8px 0 12px; }
 
 /* 結果画面の主の肖像(2026-12-04 育成①) */
