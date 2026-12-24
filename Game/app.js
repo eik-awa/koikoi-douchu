@@ -22,6 +22,16 @@ const adsOn = () => FAKE_ADS || typeof window.adBreak === 'function';
 const track = (event, params) => { try { window.nativeApp?.track(event, params || {}); } catch (e) { /* 計測できなくても遊べる */ } };
 function trackOnce(event, params) { save.sent = save.sent || {}; if (save.sent[event]) return; save.sent[event] = 1; track(event, params); }
 const pad2 = n => String(n).padStart(2, '0');
+// レビューのお願い(アプリのときだけ。出すかどうか・年3回までは iOS が決める)。
+// 1巡目で三月・六月の主にはじめて勝ったときと、はじめて十二月を越えたとき。同じ場面では二度頼まない。
+const REVIEW_MONTHS = [2, 5, 11];
+function askReviewOnce(key) {
+  if (!window.nativeApp?.requestReview) return;
+  save.reviewAsked = save.reviewAsked || [];
+  if (save.reviewAsked.includes(key)) return;
+  save.reviewAsked.push(key); persist();
+  setTimeout(() => { try { window.nativeApp.requestReview(); } catch (e) { /* 出せなくても遊べる */ } }, 1500);
+}
 function retryAdsLeft() { if (diffKey(st) !== 'normal') return 0; /* 難しい・鬼は測った率を保つため動画のやり直しなし */ const r = save.retryAds; return !r || r.day !== jstDay() ? RETRY_AD_LIMIT : Math.max(0, RETRY_AD_LIMIT - r.n); }
 function useRetryAd() { const d = jstDay(), r = save.retryAds; save.retryAds = { day: d, n: (r && r.day === d ? r.n : 0) + 1 }; }
 let lastRewardAt = 0;
@@ -1200,6 +1210,7 @@ function showMonthResult(ev = []) {
     if (won) {
       if (record) save.bestShown = st.finalScore.mult;
       persist();
+      if ((st.cycle || 0) === 0 && REVIEW_MONTHS.includes(st.month)) askReviewOnce('m' + pad2(st.month + 1));
       const factors = (st.finalScore?.factors || []).filter(({ key }) => Object.hasOwn(CHARMS, key));
       h = `<h2>${M.name} 勝ち！</h2><div class="sum big"><span id="sumN">0</span>文 <small>/ 目標 ${fmt(tg)}</small></div>
         <div class="multRow">${st.finalScore ? `<span class="scoreMult">×${fmt(st.finalScore.mult)}</span>` : ''}${times >= 2 ? `<span class="okTag">目標の ${fmt(Math.floor(times))}倍！</span>` : ''}${record ? '<span class="newTag">最高倍率！</span>' : ''}</div>
