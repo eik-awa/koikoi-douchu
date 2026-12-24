@@ -1770,6 +1770,29 @@ function showLicense() {
   fetch('art/fonts/OFL-ZenOldMincho.txt').then(r => r.text()).then(t => { const el = box.querySelector('.licenseText'); if (el) el.textContent = t; })
     .catch(() => { const el = box.querySelector('.licenseText'); if (el) el.textContent = '読み込めませんでした'; });
 }
+// 同じ開発者のほかのゲーム。タップで App Store のページを開く(アプリは nativeApp.openURL、ブラウザは新しいタブ)
+function showOtherApps() {
+  const box = $('ovc');
+  box.className = 'box';
+  const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  box.innerHTML = `<div class="guideHeading"><h2>ほかのゲーム</h2><button class="closeX" id="bOaClose" aria-label="閉じる" title="閉じる">×</button></div>
+    <p>同じ開発者のゲームです。タップすると App Store が開きます。</p>
+    ${(window.KD_OTHER_APPS || []).map(a => `<button type="button" class="oa" data-app="${esc(a.slug)}">
+      <div class="oa-head"><img src="${a.icon}" alt=""><div><span class="oa-name">${esc(a.name)}</span><span class="oa-genre">${esc(a.genre)}</span></div></div>
+      <div class="oa-catch">${esc(a.catch)}</div>
+      <div class="oa-body${a.shotShape === 'wide' ? ' wide' : ''}"><div class="oa-points">${a.points.map(t => `<span>・${esc(t)}</span>`).join('')}</div><img class="oa-shot" src="${a.shot}" alt=""></div>
+      <div class="oa-go">App Store で見る</div></button>`).join('')}
+    <button class="btn2" id="bOaBack">もどる</button>`;
+  dismissible(showHome);
+  $('bOaBack').onclick = showHome;
+  $('bOaClose').onclick = showHome;
+  for (const b of box.querySelectorAll('[data-app]')) b.onclick = () => {
+    const app = (window.KD_OTHER_APPS || []).find(x => x.slug === b.dataset.app); if (!app) return;
+    const url = 'https://apps.apple.com/jp/app/id' + app.id;
+    track('other_app_open', { app: app.slug, from: 'title' });
+    if (window.nativeApp) window.nativeApp.openURL(url); else window.open(url, '_blank', 'noopener');
+  };
+}
 // 同意の設定が要る地域かどうかは、読み込みのあとでアプリから届く
 window.addEventListener('nativeconsent', () => { if ($('ovc').classList.contains('titleBox')) showHome(); });
 // ---------- 図鑑と記録 ----------
@@ -1911,10 +1934,11 @@ function showHome() {
     <button class="btn" id="bStart">旅に出る</button>
     <div class="row"><button class="btn2" id="bCollection">図鑑</button><button class="btn2" id="bTitleGuide">遊び方・お守り</button></div>
     ${collectionProgress()}
-    <div class="titleLinks">${window.nativeApp?.consentApplicable ? '<button id="bPrivacySet">プライバシーの設定</button>' : ''}<button id="bPolicy">プライバシーポリシー</button><button id="bLicense">ライセンス</button></div>`;
+    <div class="titleLinks">${window.nativeApp?.consentApplicable ? '<button id="bPrivacySet">プライバシーの設定</button>' : ''}<button id="bPolicy">プライバシーポリシー</button><button id="bLicense">ライセンス</button>${(window.KD_OTHER_APPS || []).length ? '<button id="bOtherApps">ほかのゲーム</button>' : ''}</div>`;
   $('bPrivacySet')?.addEventListener('click', () => window.nativeApp.privacy());
   $('bPolicy').onclick = () => { const url = 'https://eik-awa.github.io/privacy_policy/'; if (window.nativeApp) window.nativeApp.openURL(url); else window.open(url, '_blank', 'noopener'); };
   $('bLicense').onclick = showLicense;
+  if ($('bOtherApps')) $('bOtherApps').onclick = showOtherApps;
   for (const b of box.querySelectorAll('[data-diff]')) b.onclick = () => {
     save.diff = b.dataset.diff; persist();
     for (const o of box.querySelectorAll('[data-diff]')) o.setAttribute('aria-checked', o === b);
